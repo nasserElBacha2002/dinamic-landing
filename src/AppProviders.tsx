@@ -3,6 +3,8 @@ import { Notifications } from '@mantine/notifications';
 import { type ReactNode, useEffect, useState } from 'react';
 import App from '@/App';
 import { CookieConsentBanner } from '@/components/consent/CookieConsentBanner';
+import { CookieConsentProvider } from '@/components/consent/CookieConsentContext';
+import { CookiePreferencesPanel } from '@/components/consent/CookiePreferencesPanel';
 import { AnalyticsBootstrap } from '@/lib/analytics/AnalyticsBootstrap';
 import { theme } from '@/theme/theme';
 
@@ -23,12 +25,19 @@ function ClientOnlyNotifications() {
 }
 
 export function AppProviders({ children }: AppProvidersProps) {
+  useEffect(() => {
+    void import('@mantine/notifications/styles.css');
+  }, []);
+
   return (
     <MantineProvider theme={theme} defaultColorScheme="light" forceColorScheme="light">
-      <ClientOnlyNotifications />
-      <CookieConsentBanner />
-      <AnalyticsBootstrap />
-      {children ?? <App />}
+      <CookieConsentProvider>
+        <ClientOnlyNotifications />
+        <CookieConsentBanner />
+        <CookiePreferencesPanel />
+        <AnalyticsBootstrap />
+        {children ?? <App />}
+      </CookieConsentProvider>
     </MantineProvider>
   );
 }

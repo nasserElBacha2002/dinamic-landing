@@ -51,6 +51,77 @@ function getContactPostUrl(): string {
 
 type ApiErrorBody = { error?: string };
 
+type ApiSuccessBody = {
+  ok?: boolean;
+  leadRecorded?: boolean;
+  submissionId?: string;
+};
+
+export type ContactSubmissionResult =
+  | { recorded: true; submissionId: string }
+  | { recorded: false; reason: 'honeypot' | 'legacy_contract' | 'not_accepted' };
+
+/** UUID v4-style (medición); no aplica al contrato legado sin `submissionId`. */
+export const LEAD_SUBMISSION_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function isValidLeadSubmissionId(value: string): boolean {
+  return LEAD_SUBMISSION_ID_PATTERN.test(value.trim());
+}
+
+function isNonEmptySubmissionId(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+/**
+ * Interpreta la respuesta JSON del backend (compatible con despliegue gradual).
+ *
+ * Medición (`generate_lead`): solo si `ok`, `leadRecorded === true` y `submissionId` válido.
+ * Confirmación comercial al usuario: también con contrato legado `{ ok: true }` o honeypot silencioso.
+ */
+export function interpretContactApiSuccess(body: unknown, httpStatus: number): ContactSubmissionResult {
+  const success = (body ?? {}) as ApiSuccessBody;
+
+  if (success.ok !== true) {
+    throw new ContactSubmissionError('Respuesta del servidor incompleta', httpStatus, body);
+  }
+
+  if (success.leadRecorded === false) {
+    return { recorded: false, reason: 'honeypot' };
+  }
+
+  if (success.leadRecorded === true) {
+    if (!isNonEmptySubmissionId(success.submissionId)) {
+      throw new ContactSubmissionError('Respuesta del servidor incompleta', httpStatus, body);
+    }
+    const submissionId = success.submissionId.trim();
+    if (!isValidLeadSubmissionId(submissionId)) {
+      throw new ContactSubmissionError('Respuesta del servidor incompleta', httpStatus, body);
+    }
+    return { recorded: true, submissionId };
+  }
+
+  if (success.leadRecorded === undefined && !('submissionId' in success)) {
+    return { recorded: false, reason: 'legacy_contract' };
+  }
+
+  if (success.leadRecorded === undefined && success.submissionId !== undefined) {
+    throw new ContactSubmissionError('Respuesta del servidor incompleta', httpStatus, body);
+  }
+
+  throw new ContactSubmissionError('Respuesta del servidor incompleta', httpStatus, body);
+}
+
+export function isContactSubmissionCommerciallySuccessful(result: ContactSubmissionResult): boolean {
+  if (result.recorded) return true;
+  return result.reason === 'honeypot' || result.reason === 'legacy_contract';
+}
+
+/** Eventos de éxito comercial en analytics (no incluye honeypot ni errores). */
+export function shouldEmitContactSuccessAnalytics(result: ContactSubmissionResult): boolean {
+  return result.recorded || result.reason === 'legacy_contract';
+}
+
 export type ContactApiPayload = {
   name: string;
   company: string;
@@ -87,7 +158,7 @@ export function toApiPayload(data: ContactFormValues): ContactApiPayload {
 /**
  * POST JSON al backend Express (`resolveContactApiBaseUrl()` + `/api/contact`).
  */
-export async function submitContactConsultation(data: ContactFormValues): Promise<void> {
+export async function submitContactConsultation(data: ContactFormValues): Promise<ContactSubmissionResult> {
   const url = getContactPostUrl();
   const response = await fetch(url, {
     method: 'POST',
@@ -109,4 +180,6 @@ export async function submitContactConsultation(data: ContactFormValues): Promis
         : 'No se pudo enviar la solicitud';
     throw new ContactSubmissionError(msg, response.status, body);
   }
+
+  return interpretContactApiSuccess(body, response.status);
 }

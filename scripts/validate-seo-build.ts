@@ -26,6 +26,7 @@ import {
   PHASE1_INTERNAL_REDIRECTS,
 } from '../src/seo/phase1InternalRedirects.ts';
 import { defaultOgImage } from '../src/seo/types.ts';
+import { validateAllDistHtml } from './lib/distHeadValidation.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.join(path.resolve(__dirname, '..'), 'dist');
@@ -43,6 +44,14 @@ function distPathForLoc(loc: string): string {
   if (loc === '/') return path.join(distDir, 'index.html');
   const rel = loc.replace(/^\//, '').replace(/\/$/, '');
   return path.join(distDir, rel, 'index.html');
+}
+
+async function validateCharsetAndHeadOrder(): Promise<void> {
+  const { collectDistHtmlFiles } = await import('./lib/distHeadValidation.ts');
+  const files = await collectDistHtmlFiles(distDir);
+  const headFailures = await validateAllDistHtml(distDir, { expectGtm: true, checkHeroH1: true });
+  for (const f of headFailures) fail(`${f.label}: ${f.message}`);
+  ok(`charset + head order on ${files.length} HTML page(s)`);
 }
 
 async function assertFile(absOrRel: string, label?: string): Promise<void> {
@@ -531,6 +540,8 @@ async function main(): Promise<void> {
   }
   ok('robots.txt');
 
+  await validateCharsetAndHeadOrder();
+
   const gtmId = 'GTM-N7NS8Z47';
   if (sampleHtml.includes('googletagmanager.com/gtm.js')) {
     if ((sampleHtml.match(/googletagmanager\.com\/gtm\.js/g) ?? []).length !== 1) {
@@ -557,6 +568,17 @@ async function main(): Promise<void> {
     }
     ok(`GTM ${gtmId} on home + servicios with Consent Mode default`);
   }
+
+  const assetDir = path.join(distDir, 'assets');
+  const jsEntries = await fs.readdir(assetDir).catch(() => [] as string[]);
+  const jsBundles = jsEntries.filter((name) => name.endsWith('.js'));
+  for (const name of jsBundles) {
+    const source = await fs.readFile(path.join(assetDir, name), 'utf-8');
+    if (/VITE_MEASUREMENT_CONSENT_POLICY[^;]{0,80}advanced/i.test(source)) {
+      fail(`production bundle ${name} embeds VITE_MEASUREMENT_CONSENT_POLICY=advanced`);
+    }
+  }
+  ok('measurement consent policy build: not advanced');
 
   console.log('[validate:seo-build] all checks passed');
 }

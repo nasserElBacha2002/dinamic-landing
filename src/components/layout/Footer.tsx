@@ -1,6 +1,7 @@
 import { Anchor, Box, Container, Divider, Grid, Stack, Text, rem } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import { MotionSection } from '@/components/animations/MotionSection';
+import { CookieSettingsFooterLink } from '@/components/consent/CookieSettingsFooterLink';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { getPublishedHubForGroup, routesInGroup } from '@/routes';
 import { contentMaxWidth } from '@/theme/theme';
@@ -180,9 +181,12 @@ export function Footer() {
           </Grid>
 
           <Divider my="xl" />
-          <Text fz="sm" c="dimmed" ta={{ base: 'left', sm: 'center' }}>
-            © {new Date().getFullYear()} Dinamic Systems S.A. Todos los derechos reservados.
-          </Text>
+          <Stack gap={6} align="center">
+            <CookieSettingsFooterLink />
+            <Text fz="sm" c="dimmed" ta={{ base: 'left', sm: 'center' }}>
+              © {new Date().getFullYear()} Dinamic Systems S.A. Todos los derechos reservados.
+            </Text>
+          </Stack>
         </MotionSection>
       </Container>
     </Box>

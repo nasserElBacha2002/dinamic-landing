@@ -1,4 +1,4 @@
-import { canUseMeasurementCookies } from '@/lib/analytics/consent';
+import { shouldEmitCommercialMeasurementEvents } from '@/lib/analytics/consentPolicy';
 import { resolveGtmContainerId } from '@/lib/analytics/gtmSnippets';
 
 export function getGtmContainerId(): string | undefined {
@@ -15,26 +15,16 @@ function pushDataLayer(payload: Record<string, unknown>): void {
   (window.dataLayer as Record<string, unknown>[]).push(payload);
 }
 
-/**
- * GA4 recommended event — solo tras envío exitoso del formulario (sin PII).
- */
-export function pushGenerateLead(props?: { operation?: string }): void {
-  if (!isGtmEnabled() || !canUseMeasurementCookies()) return;
-  try {
-    const payload: Record<string, unknown> = {
-      event: 'generate_lead',
-      lead_type: 'contact_form',
-    };
-    if (props?.operation) payload.operation_type = props.operation;
-    pushDataLayer(payload);
-  } catch {
-    // Never break UX for analytics failures
+/** @deprecated Use emitGenerateLeadForConfirmedSubmission from leadMeasurement.ts */
+export function pushGenerateLead(): void {
+  if (typeof console !== 'undefined') {
+    console.warn('[gtm] pushGenerateLead is deprecated; use emitGenerateLeadForConfirmedSubmission');
   }
 }
 
 /** Custom events for GTM triggers (Plausible naming preserved separately). */
 export function pushGtmCustomEvent(name: string, props?: Record<string, string>): void {
-  if (!isGtmEnabled() || !canUseMeasurementCookies()) return;
+  if (!isGtmEnabled() || !shouldEmitCommercialMeasurementEvents()) return;
   try {
     pushDataLayer({
       event: name,

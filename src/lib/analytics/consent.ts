@@ -9,11 +9,28 @@ type StoredConsent = {
   choice: CookieConsentChoice;
 };
 
+/** Elección efectiva en la pestaña actual (prevalece si localStorage falla). */
+let sessionCookieConsentChoice: CookieConsentChoice | null = null;
+
 declare global {
   interface Window {
     gtag?: (...args: unknown[]) => void;
     dataLayer?: unknown[];
+    /** Último update Consent Mode v2 aplicado por la app (diagnóstico; no incluye PII). */
+    __dsConsentV2?: Record<string, string>;
   }
+}
+
+const CONSENT_V2_KEYS = ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage'] as const;
+
+function publishConsentV2Snapshot(choice: CookieConsentChoice): void {
+  if (typeof window === 'undefined') return;
+  const granted = choice === 'measurement';
+  const snap: Record<string, string> = {};
+  for (const key of CONSENT_V2_KEYS) {
+    snap[key] = granted ? 'granted' : 'denied';
+  }
+  window.__dsConsentV2 = snap;
 }
 
 function gtagConsent(args: unknown[]): void {
@@ -28,6 +45,7 @@ function gtagConsent(args: unknown[]): void {
 
 export function readCookieConsentChoice(): CookieConsentChoice | null {
   if (typeof window === 'undefined') return null;
+  if (sessionCookieConsentChoice) return sessionCookieConsentChoice;
   try {
     const raw = localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY);
     if (!raw) return null;
@@ -40,14 +58,42 @@ export function readCookieConsentChoice(): CookieConsentChoice | null {
   }
 }
 
-export function persistCookieConsentChoice(choice: CookieConsentChoice): void {
-  if (typeof window === 'undefined') return;
+/**
+ * Persiste la preferencia e invalida datos obsoletos cuando sea posible.
+ * @returns true si localStorage refleja la elección; false si solo la sesión está actualizada.
+ */
+export function persistCookieConsentChoice(choice: CookieConsentChoice): boolean {
+  if (typeof window === 'undefined') return false;
+  sessionCookieConsentChoice = choice;
   const payload: StoredConsent = { v: COOKIE_CONSENT_VERSION, choice };
-  localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, JSON.stringify(payload));
+  try {
+    localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, JSON.stringify(payload));
+    return true;
+  } catch {
+    if (choice === 'essential') {
+      invalidateStoredCookieConsentBestEffort();
+    }
+    return false;
+  }
+}
+
+/** Elimina preferencia persistida (p. ej. revocación cuando setItem falla con `measurement` antiguo). */
+export function invalidateStoredCookieConsentBestEffort(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(COOKIE_CONSENT_STORAGE_KEY);
+  } catch {
+    // Sin almacenamiento persistente: la pestaña sigue usando `sessionCookieConsentChoice`.
+  }
+}
+
+export function resetSessionCookieConsentForTests(): void {
+  sessionCookieConsentChoice = null;
 }
 
 /** Aplica Consent Mode v2 en el navegador (después del default en HTML). */
 export function applyCookieConsentChoice(choice: CookieConsentChoice): void {
+  publishConsentV2Snapshot(choice);
   if (choice === 'measurement') {
     gtagConsent([
       'consent',

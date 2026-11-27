@@ -129,7 +129,7 @@ app.post('/api/contact', async (req, res) => {
   const trapNormalized = trapRaw.replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
   if (trapNormalized.length > 0) {
     console.warn('[contact] no mail: honeypot (botTrap) no vacío', { length: trapRaw.length });
-    res.status(200).json({ ok: true });
+    res.status(200).json({ ok: true, leadRecorded: false });
     return;
   }
 
@@ -145,7 +145,8 @@ app.post('/api/contact', async (req, res) => {
   try {
     const info = await sendContactEmail(mailPayload);
     console.info('[contact] mail sent', { messageId: info.messageId, to: process.env.CONTACT_TO_EMAIL?.trim() });
-    res.status(200).json({ ok: true });
+    const submissionId = crypto.randomUUID();
+    res.status(200).json({ ok: true, leadRecorded: true, submissionId });
   } catch (e) {
     console.error('[contact] send failed', e instanceof Error ? e.message : 'unknown');
     res.status(502).json({ error: 'No se pudo enviar el mensaje.' });

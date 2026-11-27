@@ -19,6 +19,7 @@ import { notifications } from '@mantine/notifications';
 import { IconListNumbers, IconMail, IconMapPin, IconPhone } from '@tabler/icons-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { MotionFadeIn } from '@/components/animations/MotionFadeIn';
 import { motionDuration } from '@/components/animations/variants';
@@ -28,9 +29,15 @@ import {
   operationActiveDuringCountLabels,
   operationActiveDuringCountValues,
 } from '@/lib/contactFormSchema';
-import { submitContactConsultation } from '@/lib/submitContactConsultation';
+import {
+  ContactSubmissionError,
+  isContactSubmissionCommerciallySuccessful,
+  shouldEmitContactSuccessAnalytics,
+  submitContactConsultation,
+  type ContactSubmissionResult,
+} from '@/lib/submitContactConsultation';
 import { trackEvent } from '@/lib/analytics/events';
-import { pushGenerateLead } from '@/lib/analytics/gtm';
+import { emitGenerateLeadForConfirmedSubmission } from '@/lib/analytics/leadMeasurement';
 import { operationTypes } from '@/types/content';
 import { contentMaxWidth } from '@/theme/theme';
 
@@ -55,8 +62,16 @@ const emptyFormValues: ContactFormValues = {
   honeypot: '',
 };
 
+function resolvePageType(pathname: string): string {
+  if (pathname === '/' || pathname === '') return 'home';
+  const segment = pathname.replace(/^\//, '').split('/')[0];
+  return segment || 'interior';
+}
+
 export function ContactSection() {
   const formStartedRef = useRef(false);
+  const submitInFlightRef = useRef(false);
+  const location = useLocation();
   const statusId = useId();
   const privacyNoteId = useId();
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -84,23 +99,37 @@ export function ContactSection() {
     }
   };
 
-  const onSubmit = async (data: ContactFormValues) => {
+  const emitPostSubmitMeasurementBestEffort = (data: ContactFormValues, result: ContactSubmissionResult) => {
     try {
-      await submitContactConsultation(data);
-      trackEvent('contact_form_submitted', { operation: data.operation });
-      trackEvent('contact_form_success', { operation: data.operation });
-      pushGenerateLead({ operation: data.operation });
-      const successMessage = 'Recibimos tu solicitud. Nuestro equipo revisará la información y se pondrá en contacto.';
-      announceStatus(successMessage);
-      notifications.show({
-        title: 'Solicitud enviada',
-        message: successMessage,
-        color: 'green',
-      });
-      reset(emptyFormValues);
-      statusRef.current?.focus();
+      if (shouldEmitContactSuccessAnalytics(result)) {
+        trackEvent('contact_form_success', { operation: data.operation });
+      }
+      if (result.recorded) {
+        emitGenerateLeadForConfirmedSubmission({
+          submissionId: result.submissionId,
+          pageType: resolvePageType(location.pathname),
+          operationType: data.operation,
+        });
+      }
     } catch {
-      trackEvent('contact_form_error', { operation: data.operation });
+      // Medición best-effort: nunca afecta UX comercial
+    }
+  };
+
+  const onSubmit = async (data: ContactFormValues) => {
+    if (submitInFlightRef.current) return;
+    submitInFlightRef.current = true;
+    let result: ContactSubmissionResult | undefined;
+    try {
+      result = await submitContactConsultation(data);
+    } catch (err) {
+      try {
+        if (err instanceof ContactSubmissionError) {
+          trackEvent('contact_form_error', { operation: data.operation });
+        }
+      } catch {
+        // noop
+      }
       const errorMessage = 'No pudimos enviar la solicitud. Revisá los datos o intentá nuevamente.';
       announceStatus(errorMessage);
       notifications.show({
@@ -113,7 +142,35 @@ export function ContactSection() {
       );
       if (firstError) setFocus(firstError);
       else setFocus('fullName');
+      submitInFlightRef.current = false;
+      return;
     }
+
+    if (!isContactSubmissionCommerciallySuccessful(result)) {
+      const errorMessage = 'No pudimos enviar la solicitud. Revisá los datos o intentá nuevamente.';
+      announceStatus(errorMessage);
+      notifications.show({
+        title: 'No pudimos enviar la solicitud',
+        message: `${errorMessage} También podés escribirnos a info@dinamicsystems.com.`,
+        color: 'red',
+      });
+      submitInFlightRef.current = false;
+      return;
+    }
+
+    emitPostSubmitMeasurementBestEffort(data, result);
+
+    const successMessage = 'Recibimos tu solicitud. Nuestro equipo revisará la información y se pondrá en contacto.';
+    announceStatus(successMessage);
+    notifications.show({
+      title: 'Solicitud enviada',
+      message: successMessage,
+      color: 'green',
+    });
+    reset(emptyFormValues);
+    formStartedRef.current = false;
+    statusRef.current?.focus();
+    submitInFlightRef.current = false;
   };
 
   const onInvalid = () => {

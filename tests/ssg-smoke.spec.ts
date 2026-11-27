@@ -26,7 +26,11 @@ test.describe('SSG multipage smoke', () => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ ok: true }),
+        body: JSON.stringify({
+          ok: true,
+          leadRecorded: true,
+          submissionId: '550e8400-e29b-41d4-a716-846655440099',
+        }),
       });
     });
   });

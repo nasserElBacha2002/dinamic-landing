@@ -1,32 +1,22 @@
 import { Box, Button, Group, Paper, Text } from '@mantine/core';
 import { useEffect, useState } from 'react';
-import {
-  applyCookieConsentChoice,
-  persistCookieConsentChoice,
-  readCookieConsentChoice,
-  type CookieConsentChoice,
-} from '@/lib/analytics/consent';
+import { useCookieConsent } from '@/components/consent/CookieConsentContext';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
 
 /**
  * Banner mínimo: sin cookies de medición/publicidad hasta que el usuario acepte.
  */
 export function CookieConsentBanner() {
-  const [visible, setVisible] = useState(false);
+  const { choice, setChoice } = useCookieConsent();
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    if (!isGtmEnabled()) return;
-    if (readCookieConsentChoice() !== null) return;
-    setVisible(true);
+    setHydrated(true);
   }, []);
 
-  const choose = (choice: CookieConsentChoice) => {
-    persistCookieConsentChoice(choice);
-    applyCookieConsentChoice(choice);
-    setVisible(false);
-  };
-
-  if (!visible) return null;
+  if (!hydrated) return null;
+  if (!isGtmEnabled()) return null;
+  if (choice !== null) return null;
 
   return (
     <Box
@@ -55,10 +45,10 @@ export function CookieConsentBanner() {
           pueden usarse sin consentimiento adicional.
         </Text>
         <Group justify="flex-end" gap="sm" wrap="wrap">
-          <Button variant="default" size="compact-sm" onClick={() => choose('essential')}>
+          <Button variant="default" size="compact-sm" onClick={() => setChoice('essential')}>
             Solo necesarias
           </Button>
-          <Button size="compact-sm" onClick={() => choose('measurement')}>
+          <Button size="compact-sm" onClick={() => setChoice('measurement')}>
             Aceptar cookies de medición
           </Button>
         </Group>
