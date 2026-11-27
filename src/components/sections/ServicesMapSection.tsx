@@ -29,10 +29,6 @@ export function ServicesMapSection() {
                   Inventarios físicos y modalidades de control
                 </Text>
               </MotionFadeIn>
-              <Text mt="md" fz="lg" c="dimmed" fw={500} maw={rem(720)} display={{ base: 'block', md: 'none' }}>
-                Adaptamos la metodología al tipo de operación, volumen, ubicaciones y necesidad de control de cada
-                empresa.
-              </Text>
             </Box>
             <Group gap="xs" visibleFrom="md">
               <Box w={10} h={10} bg="brand.6" style={{ borderRadius: 999 }} />
@@ -40,7 +36,7 @@ export function ServicesMapSection() {
               <Box w={10} h={10} bg="cyan.5" style={{ borderRadius: 999 }} />
             </Group>
           </Group>
-          <Text mb={{ base: 'xl', md: '3rem' }} fz="lg" c="dimmed" fw={500} maw={rem(720)} visibleFrom="md">
+          <Text mb={{ base: 'xl', md: '3rem' }} mt="md" fz="lg" c="dimmed" fw={500} maw={rem(720)}>
             Adaptamos la metodología al tipo de operación, volumen, ubicaciones y necesidad de control de cada empresa.
           </Text>
 

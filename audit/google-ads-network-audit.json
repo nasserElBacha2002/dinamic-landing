@@ -1,0 +1,31 @@
+{
+  "at": "2026-11-13T16:20:27.638Z",
+  "origin": "https://dinamicsystems.com",
+  "snapshot": {
+    "leadCount": 1,
+    "lastLead": {
+      "event": "generate_lead",
+      "lead_type": "contact_form",
+      "operation_type": "Retail / Tiendas",
+      "gtm.uniqueEventId": 13
+    },
+    "consentRows": 2,
+    "gtmIds": {
+      "google_tag_manager": true,
+      "google_tag_data": true
+    }
+  },
+  "counts": {
+    "googleRequestsTotal": 3,
+    "googleRequestsAfterLead": 0,
+    "conversionLikeAfterLead": 0,
+    "failedGoogleRequests": 0
+  },
+  "gtagLoads": [],
+  "dummyGtag": [],
+  "awGtag": [],
+  "conversionLike": [],
+  "postLeadGoogle": [],
+  "consoleErrors": [],
+  "pageErrors": []
+}

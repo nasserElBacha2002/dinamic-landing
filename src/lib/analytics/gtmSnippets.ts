@@ -1,0 +1,103 @@
+/**
+ * Shared GTM + Consent Mode default snippets (build HTML injection and runtime checks).
+ * Consent stays denied until a CMP updates it (no cookies de ads/analytics por defecto).
+ */
+
+import { COOKIE_CONSENT_STORAGE_KEY, COOKIE_CONSENT_VERSION } from './consent';
+
+const GTM_PRODUCTION_CONTAINER_ID = 'GTM-N7NS8Z47';
+
+export function resolveGtmContainerId(
+  mode: string,
+  env: Record<string, string | undefined>,
+): string | undefined {
+  const raw = env.VITE_GTM_CONTAINER_ID?.trim();
+  if (raw === 'false' || raw === 'none' || raw === 'off' || raw === '0') return undefined;
+  if (raw) return raw;
+  if (mode === 'production') return GTM_PRODUCTION_CONTAINER_ID;
+  return undefined;
+}
+
+function escapeGtmId(containerId: string): string {
+  if (!/^GTM-[A-Z0-9]+$/i.test(containerId)) {
+    throw new Error(`[gtm] invalid container id: ${containerId}`);
+  }
+  return containerId;
+}
+
+export function buildGtmConsentDefaultSnippet(): string {
+  return `<script id="ds-gtm-consent-default">
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied',
+    functionality_storage: 'denied',
+    personalization_storage: 'denied',
+    security_storage: 'granted',
+    wait_for_update: 500
+  });
+  gtag('set', 'ads_data_redaction', true);
+  gtag('set', 'url_passthrough', true);
+</script>`;
+}
+
+/** Restaura consentimiento guardado antes de cargar gtm.js (visitantes recurrentes). */
+export function buildGtmConsentRestoreSnippet(): string {
+  const key = COOKIE_CONSENT_STORAGE_KEY;
+  const version = COOKIE_CONSENT_VERSION;
+  return `<script id="ds-gtm-consent-restore">
+  (function () {
+    try {
+      var raw = localStorage.getItem(${JSON.stringify(key)});
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (!data || data.v !== ${version} || data.choice !== 'measurement') return;
+      gtag('consent', 'update', {
+        ad_storage: 'granted',
+        ad_user_data: 'granted',
+        ad_personalization: 'granted',
+        analytics_storage: 'granted',
+        functionality_storage: 'granted',
+        personalization_storage: 'granted'
+      });
+      gtag('set', 'ads_data_redaction', false);
+    } catch (e) { /* noop */ }
+  })();
+</script>`;
+}
+
+export function buildGtmHeadSnippet(containerId: string): string {
+  const id = escapeGtmId(containerId);
+  return `${buildGtmConsentDefaultSnippet()}
+${buildGtmConsentRestoreSnippet()}
+<!-- Google Tag Manager -->
+<script id="ds-gtm-head">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','${id}');</script>
+<!-- End Google Tag Manager -->`;
+}
+
+export function buildGtmBodySnippet(containerId: string): string {
+  const id = escapeGtmId(containerId);
+  return `<!-- Google Tag Manager (noscript) -->
+<noscript id="ds-gtm-noscript"><iframe src="https://www.googletagmanager.com/ns.html?id=${id}"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->`;
+}
+
+/** Idempotent HTML injection for dist/index.html (Vite build). */
+export function injectGtmIntoHtml(html: string, containerId: string): string {
+  if (html.includes('googletagmanager.com/gtm.js')) return html;
+  const headSnippet = buildGtmHeadSnippet(containerId);
+  const bodySnippet = buildGtmBodySnippet(containerId);
+
+  const withHead = html.replace(/<head(\s[^>]*)?>/i, (match) => `${match}\n    ${headSnippet}`);
+  return withHead.replace(/<body(\s[^>]*)?>/i, (match) => `${match}\n    ${bodySnippet}\n`);
+}
+
+export { GTM_PRODUCTION_CONTAINER_ID };

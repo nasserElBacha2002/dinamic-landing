@@ -35,6 +35,9 @@ test.describe('SSG multipage smoke', () => {
     const { pageErrors, consoleErrors } = await collectErrors(page);
     await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.locator('h1')).toHaveCount(1);
+    const servicesIntro =
+      /Adaptamos la metodología al tipo de operación, volumen, ubicaciones y necesidad de control de cada empresa/;
+    await expect(page.locator('#servicios').getByText(servicesIntro)).toHaveCount(1);
     await expect(page.locator('header')).toBeVisible();
     await expect(page.locator('footer')).toBeVisible();
     await page.locator('header a[href="/#contacto"]').first().click();

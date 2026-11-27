@@ -2,13 +2,11 @@ import { useEffect } from 'react';
 import { getAnalyticsProvider } from '@/lib/analytics/events';
 
 /**
- * Loads analytics scripts after mount (SSR-safe).
+ * Loads optional analytics after mount (SSR-safe).
  *
- * Supported:
- * - omit / `none` → no scripts
+ * - GTM (`GTM-N7NS8Z47` en build prod): inyectado en `index.html` vía Vite (Consent Mode denied).
  * - `plausible` + `VITE_PLAUSIBLE_DOMAIN` → Plausible
- *
- * `gtag` / GA4 is blocked until a consent manager exists (see deploy/MEASUREMENT_AND_INDEXING.md).
+ * - `gtag` directo sigue bloqueado (ver deploy/MEASUREMENT_AND_INDEXING.md).
  */
 export function AnalyticsBootstrap() {
   useEffect(() => {

@@ -442,6 +442,15 @@ async function main(): Promise<void> {
   if (!/RewriteRule \^a\(\$\|\/\) - \[L\]/.test(htaccess)) {
     fail('.htaccess must pass through legacy /a without SEO 301s');
   }
+  if (!/RewriteCond %\{HTTP_HOST\} \^www\\\.dinamicsystems\\\.com\$ \[NC\]/.test(htaccess)) {
+    fail('.htaccess must 301 www.dinamicsystems.com to apex');
+  }
+  if (!/RewriteRule \^index\\\.html\$ \/ \[R=301,L\]/.test(htaccess)) {
+    fail('.htaccess must 301 /index.html to /');
+  }
+  if (!/RewriteRule \^\(\.\+\/\)index\\\.html\$ \/\$1 \[R=301,L\]/.test(htaccess)) {
+    fail('.htaccess must 301 nested …/index.html to trailing-slash paths');
+  }
   const aIndex = path.join(distDir, 'a', 'index.html');
   try {
     await fs.access(aIndex);
@@ -521,6 +530,33 @@ async function main(): Promise<void> {
     fail('robots.txt missing Sitemap line');
   }
   ok('robots.txt');
+
+  const gtmId = 'GTM-N7NS8Z47';
+  if (sampleHtml.includes('googletagmanager.com/gtm.js')) {
+    if ((sampleHtml.match(/googletagmanager\.com\/gtm\.js/g) ?? []).length !== 1) {
+      fail('home: expected exactly one GTM head snippet');
+    }
+    if (!sampleHtml.includes(`'${gtmId}'`) && !sampleHtml.includes(`"${gtmId}"`)) {
+      fail(`home: GTM container id ${gtmId} not found`);
+    }
+    if (!sampleHtml.includes('gtag(\'consent\', \'default\'')) {
+      fail('home: missing Consent Mode default before GTM');
+    }
+    if (!sampleHtml.includes('id="ds-gtm-consent-restore"')) {
+      fail('home: missing consent restore script before GTM');
+    }
+    const gtmHeadIndex = sampleHtml.indexOf('id="ds-gtm-head"');
+    const restoreIndex = sampleHtml.indexOf('id="ds-gtm-consent-restore"');
+    const defaultIndex = sampleHtml.indexOf('id="ds-gtm-consent-default"');
+    if (!(defaultIndex < restoreIndex && restoreIndex < gtmHeadIndex)) {
+      fail('home: GTM consent scripts must run in order: default → restore → gtm.js');
+    }
+    const serviciosHtml = await fs.readFile(path.join(distDir, 'servicios', 'index.html'), 'utf-8');
+    if (!serviciosHtml.includes('googletagmanager.com/gtm.js')) {
+      fail('servicios: missing GTM snippet (prerender must copy built index.html template)');
+    }
+    ok(`GTM ${gtmId} on home + servicios with Consent Mode default`);
+  }
 
   console.log('[validate:seo-build] all checks passed');
 }

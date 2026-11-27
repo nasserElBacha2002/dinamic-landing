@@ -1,7 +1,9 @@
 /**
  * Client-only analytics helpers. No PII / form free-text.
- * Disabled by default. GA4 (`gtag`) is intentionally unsupported until a consent manager exists.
+ * GTM: HTML en build de producción + `dataLayer` (Consent Mode denied por defecto).
+ * GA4 directo (`VITE_ANALYTICS_PROVIDER=gtag`) sigue bloqueado.
  */
+import { pushGtmCustomEvent } from '@/lib/analytics/gtm';
 
 export type AnalyticsEventName =
   | 'contact_form_started'
@@ -47,10 +49,10 @@ declare global {
 /** Never pass email, phone, names, or free-text message content. */
 export function trackEvent(name: AnalyticsEventName, props?: Record<string, string>): void {
   if (typeof window === 'undefined') return;
-  const provider = readProvider();
-  if (provider === 'none') return;
 
   try {
+    pushGtmCustomEvent(name, props);
+    const provider = readProvider();
     if (provider === 'plausible' && typeof window.plausible === 'function') {
       window.plausible(name, props ? { props } : undefined);
     }

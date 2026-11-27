@@ -30,6 +30,7 @@ import {
 } from '@/lib/contactFormSchema';
 import { submitContactConsultation } from '@/lib/submitContactConsultation';
 import { trackEvent } from '@/lib/analytics/events';
+import { pushGenerateLead } from '@/lib/analytics/gtm';
 import { operationTypes } from '@/types/content';
 import { contentMaxWidth } from '@/theme/theme';
 
@@ -88,6 +89,7 @@ export function ContactSection() {
       await submitContactConsultation(data);
       trackEvent('contact_form_submitted', { operation: data.operation });
       trackEvent('contact_form_success', { operation: data.operation });
+      pushGenerateLead({ operation: data.operation });
       const successMessage = 'Recibimos tu solicitud. Nuestro equipo revisará la información y se pondrá en contacto.';
       announceStatus(successMessage);
       notifications.show({

@@ -1,0 +1,8 @@
+ public/.htaccess                               |  11 ++
+ public/a/.htaccess                             |   2 +
+ scripts/validate-seo-build.ts                  |   9 ++
+ seo-conversion-audit.md                        | 146 +++++++++++++++++++++++++
+ seo-conversion-validation.md                   | 115 +++++++++++++++++++
+ src/components/sections/ServicesMapSection.tsx |   6 +-
+ tests/ssg-smoke.spec.ts                        |   3 +
+ 7 files changed, 287 insertions(+), 5 deletions(-)

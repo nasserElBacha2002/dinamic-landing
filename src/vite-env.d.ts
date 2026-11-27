@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_ANALYTICS_PROVIDER?: string;
   /** Plausible site domain, e.g. dinamicsystems.com */
   readonly VITE_PLAUSIBLE_DOMAIN?: string;
+  /** GTM container, ej. GTM-N7NS8Z47. En build prod usa ese ID por defecto; `none` desactiva. */
+  readonly VITE_GTM_CONTAINER_ID?: string;
 }
 
 interface ImportMeta {

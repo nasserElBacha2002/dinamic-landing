@@ -35,6 +35,17 @@ ErrorDocument 404 /404.html
 # NOT executed until Hostinger upload (DEPLOY_NOT_EXECUTED).
 <IfModule mod_rewrite.c>
   RewriteEngine On
+
+  # Host + document canonicalization (apex HTTPS, no /index.html in public URLs).
+  RewriteCond %{HTTP_HOST} ^www\.dinamicsystems\.com$ [NC]
+  RewriteRule ^(.*)$ https://dinamicsystems.com/$1 [R=301,L]
+
+  RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
+  RewriteRule ^index\.html$ / [R=301,L]
+
+  RewriteCond %{THE_REQUEST} \s/+(.+/)index\.html[\s?] [NC]
+  RewriteRule ^(.+/)index\.html$ /$1 [R=301,L]
+
   # Leave the pre-existing /a tree out of SEO 301s.
   RewriteRule ^a($|/) - [L]
   RewriteRule ^(inventarios-fisicos-argentina|inventarios-fisicos-argentina/|inventarios-fisicos-argentina\.html)$ /servicios/inventarios-fisicos/ [R=301,L]

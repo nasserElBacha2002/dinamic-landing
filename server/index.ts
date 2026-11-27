@@ -25,17 +25,24 @@ const DEFAULT_PRODUCTION_ORIGINS = [
   'https://www.dinamicsystems.com',
 ] as const;
 
+function normalizeOrigin(origin: string): string {
+  return origin.trim().replace(/\/$/, '');
+}
+
 function parseCorsOrigins(): Set<string> {
   const origins = new Set<string>();
-  const raw = process.env.CORS_ALLOWED_ORIGINS?.trim();
 
+  // En producción el apex/www del sitio siempre permitidos (aunque CORS_ALLOWED_ORIGINS esté incompleto).
+  if (isProduction) {
+    for (const origin of DEFAULT_PRODUCTION_ORIGINS) origins.add(origin);
+  }
+
+  const raw = process.env.CORS_ALLOWED_ORIGINS?.trim();
   if (raw) {
     for (const entry of raw.split(',')) {
-      const origin = entry.trim();
+      const origin = normalizeOrigin(entry);
       if (origin) origins.add(origin);
     }
-  } else {
-    for (const origin of DEFAULT_PRODUCTION_ORIGINS) origins.add(origin);
   }
 
   if (!isProduction) {
@@ -43,7 +50,7 @@ function parseCorsOrigins(): Set<string> {
   }
 
   const legacyExtra = process.env.FRONTEND_ORIGIN?.trim();
-  if (legacyExtra) origins.add(legacyExtra);
+  if (legacyExtra) origins.add(normalizeOrigin(legacyExtra));
 
   return origins;
 }
@@ -72,11 +79,17 @@ app.use(
         callback(null, true);
         return;
       }
-      callback(null, allowedOrigins.has(origin));
+      if (allowedOrigins.has(normalizeOrigin(origin))) {
+        callback(null, true);
+        return;
+      }
+      console.warn('[server] CORS blocked origin', { origin });
+      callback(null, false);
     },
     methods: ['GET', 'POST', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     maxAge: 86400,
+    optionsSuccessStatus: 204,
   }),
 );
 
