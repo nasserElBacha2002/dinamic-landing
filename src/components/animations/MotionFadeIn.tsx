@@ -15,6 +15,8 @@ export type MotionFadeInProps = Omit<HTMLMotionProps<'div'>, 'initial' | 'animat
   style?: CSSProperties;
   /** `mount`: animate on first paint. `view`: when scrolled into view (once). */
   trigger?: 'mount' | 'view';
+  /** SSG/LCP: skip hidden initial styles so prerendered HTML is visible without JS. */
+  visibleOnFirstPaint?: boolean;
 };
 
 function hiddenFor(direction: MotionFadeInProps['direction'], reduced: boolean) {
@@ -47,6 +49,7 @@ export function MotionFadeIn({
   className,
   style,
   trigger = 'view',
+  visibleOnFirstPaint = false,
   ...rest
 }: MotionFadeInProps) {
   const reduced = usePrefersReducedMotion();
@@ -55,6 +58,20 @@ export function MotionFadeIn({
 
   const hidden = hiddenFor(direction, reduced);
   const visible = visibleFor(reduced);
+
+  if (visibleOnFirstPaint) {
+    const { onDrag, onDragStart, onDragEnd, onAnimationStart, layout, ...htmlRest } = rest;
+    void onDrag;
+    void onDragStart;
+    void onDragEnd;
+    void onAnimationStart;
+    void layout;
+    return (
+      <div className={className} style={style} {...htmlRest}>
+        {children}
+      </div>
+    );
+  }
 
   if (trigger === 'mount') {
     return (

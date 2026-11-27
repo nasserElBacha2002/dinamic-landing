@@ -11,6 +11,7 @@ ErrorDocument 404 /404.html
 
 <IfModule mod_mime.c>
   AddType application/xml xml
+  AddDefaultCharset UTF-8
 </IfModule>
 
 # Crawlers must be able to read sitemap and robots.

@@ -1,0 +1,5 @@
+Self-hosted variable WOFF2 (latin):
+- inter-variable-latin.woff2 (Inter, wght 100–900)
+- plus-jakarta-sans-variable-latin.woff2 (Plus Jakarta Sans, wght 200–800)
+
+Full license texts: OFL-Inter.txt, OFL-PlusJakartaSans.txt

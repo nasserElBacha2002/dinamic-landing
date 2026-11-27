@@ -4,7 +4,6 @@ import { BrowserRouter } from 'react-router-dom';
 import { AppProviders } from '@/AppProviders';
 import App from '@/App';
 import '@mantine/core/styles.css';
-import '@mantine/notifications/styles.css';
 import './styles/globals.css';
 
 const rootEl = document.getElementById('root');

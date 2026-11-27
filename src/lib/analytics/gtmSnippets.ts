@@ -96,7 +96,11 @@ export function injectGtmIntoHtml(html: string, containerId: string): string {
   const headSnippet = buildGtmHeadSnippet(containerId);
   const bodySnippet = buildGtmBodySnippet(containerId);
 
-  const withHead = html.replace(/<head(\s[^>]*)?>/i, (match) => `${match}\n    ${headSnippet}`);
+  const viewportMeta = /<meta\s+name="viewport"[^>]*\/?>\s*/i;
+  if (!viewportMeta.test(html)) {
+    throw new Error('[gtm] injectGtmIntoHtml: missing viewport meta (charset must stay first in head)');
+  }
+  const withHead = html.replace(viewportMeta, (match) => `${match}    ${headSnippet}\n`);
   return withHead.replace(/<body(\s[^>]*)?>/i, (match) => `${match}\n    ${bodySnippet}\n`);
 }
 

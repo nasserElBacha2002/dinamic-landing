@@ -16,6 +16,8 @@ export function BrandLogo({ heightPx = 56, maxWidthPx = 400 }: BrandLogoProps) {
       h={rem(heightPx)}
       maw={rem(maxWidthPx)}
       w="auto"
+      width={Math.round((heightPx * 305) / 277)}
+      height={heightPx}
       fit="contain"
       style={{ display: 'block' }}
     />

@@ -31,6 +31,8 @@ export function LogoCard({ client }: LogoCardProps) {
           fit="contain"
           mah={48}
           maw="90%"
+          width={256}
+          height={48}
           loading="lazy"
           decoding="async"
           onError={() => setBroken(true)}
