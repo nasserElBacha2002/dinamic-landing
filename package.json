@@ -19,7 +19,14 @@
     "preview": "vite preview",
     "server:dev": "tsx watch server/index.ts",
     "server:build": "tsc -p server/tsconfig.json",
-    "server:start": "node server/dist/index.js"
+    "server:start": "node server/dist/index.js",
+    "security:audit": "bash scripts/audit/run-security-audit.sh",
+    "security:npm-audit": "npm audit --omit=dev --audit-level=high",
+    "test:server": "tsx --test server/contact-api.test.ts"
+  },
+  "overrides": {
+    "body-parser": "^1.20.9",
+    "proxy-addr": "^2.0.8"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -30,14 +37,14 @@
     "@tabler/icons-react": "^3.28.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
-    "express": "^4.21.2",
+    "express": "^4.22.3",
     "framer-motion": "^12.4.7",
-    "nodemailer": "^6.9.16",
+    "nodemailer": "^10.6.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.54.2",
-    "react-router-dom": "^7.18.1",
-    "zod": "^3.24.2"
+    "react-router-dom": "^7.18.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.54.2",
@@ -52,6 +59,8 @@
     "postcss": "^8.5.2",
     "postcss-preset-mantine": "^1.17.0",
     "postcss-simple-vars": "^7.0.1",
+    "supertest": "^7.0.0",
+    "@types/supertest": "^6.0.2",
     "tsx": "^4.19.2",
     "typescript": "~5.7.3",
     "vite": "^6.1.0"

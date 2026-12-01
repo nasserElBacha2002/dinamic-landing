@@ -1,0 +1,11 @@
+title = "dinamic-landing gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "allowlisted paths and benign patterns"
+paths = [
+  '''DIN-568-evidence/''',
+  '''package-lock\.json''',
+]

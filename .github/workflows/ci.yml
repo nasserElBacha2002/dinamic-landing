@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   validate:
@@ -23,3 +24,74 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test --list
       - run: npm run test:ssg-smoke
+      - run: npm run server:build
+      - run: npm run test:server
+
+  security-audit:
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.24.2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm ci
+      - run: npm run security:npm-audit
+      - name: Gitleaks (official release)
+        run: |
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /tmp gitleaks
+          sudo mv /tmp/gitleaks /usr/local/bin/gitleaks
+          gitleaks version
+          gitleaks detect --source . --config .gitleaks.toml --redact --exit-code 1
+      - uses: aquasecurity/trivy-action@0.30.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: 1
+          ignore-unfixed: true
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: dinamic-landing:audit
+          push: false
+      - uses: aquasecurity/trivy-action@0.30.0
+        with:
+          scan-type: image
+          image-ref: dinamic-landing:audit
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: 1
+          ignore-unfixed: true
+      - name: Upload sanitized audit artifacts
+        if: always()
+        run: |
+          mkdir -p ci-audit-artifacts
+          npm audit --omit=dev --json > ci-audit-artifacts/npm-audit-prod.json || true
+          python3 -c "
+          import json,re,sys
+          for name in ['npm-audit-prod.json']:
+              p='ci-audit-artifacts/'+name
+              try:
+                  t=open(p).read()
+                  json.loads(t)
+              except Exception:
+                  t=open(p).read()
+              t=re.sub(r'[A-Za-z0-9+/]{20,}={0,2}','[REDACTED_B64]',t)
+              open(p,'w').write(t)
+          "
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-audit-sanitized
+          path: ci-audit-artifacts/
+          retention-days: 14

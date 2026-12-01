@@ -1,0 +1,7 @@
+IMPLEMENTED_DIN-568
+status=READY_FOR_REVIEW
+base_sha=b97c4b486d362ca6d7d2b4eff9d2be45f321538b
+branch=DIN-568
+date=2026-11-27
+prod_npm_audit_high_critical=0
+gates=npm_audit_high,gitleaks,trivy_fs,trivy_image,ci_security_job,server_api_tests

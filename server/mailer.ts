@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 import type { ContactApiBody } from './schemas/contactSchema.js';
 
 export type ContactMailPayload = Omit<ContactApiBody, 'botTrap'>;
@@ -65,7 +65,7 @@ function buildHtml(data: ContactMailPayload): string {
   return `<!DOCTYPE html><html><body style="font-family:system-ui,-apple-system,sans-serif;font-size:15px;color:#0f172a;line-height:1.5"><p style="margin:0 0 16px;font-weight:700">Nueva solicitud de evaluación de inventario — Dinamic Systems</p><table style="border-collapse:collapse;max-width:640px">${body}</table></body></html>`;
 }
 
-let transporter: nodemailer.Transporter | null = null;
+let transporter: Transporter | null = null;
 
 /** Gmail y otros suelen mostrar la app password con espacios; el auth va sin ellos. */
 function resolveSmtpPassword(): string | undefined {
@@ -73,8 +73,18 @@ function resolveSmtpPassword(): string | undefined {
   return raw ? raw.replace(/\s+/g, '') : undefined;
 }
 
-function getTransporter(): nodemailer.Transporter {
+export function resetMailTransporterForTests(): void {
+  transporter = null;
+}
+
+function getTransporter(): Transporter {
   if (transporter) return transporter;
+
+  if (process.env.SMTP_JSON_TRANSPORT === 'true') {
+    transporter = nodemailer.createTransport({ jsonTransport: true });
+    return transporter;
+  }
+
   const host = process.env.SMTP_HOST;
   const port = Number(process.env.SMTP_PORT);
   const user = process.env.SMTP_USER;
@@ -92,6 +102,9 @@ function getTransporter(): nodemailer.Transporter {
 }
 
 export function isSmtpConfigured(): boolean {
+  if (process.env.SMTP_JSON_TRANSPORT === 'true') {
+    return Boolean(process.env.CONTACT_TO_EMAIL?.trim() && process.env.CONTACT_FROM_EMAIL?.trim());
+  }
   return Boolean(
     process.env.SMTP_HOST?.trim() &&
       process.env.SMTP_PORT?.trim() &&
