@@ -31,9 +31,9 @@ export const inventariosTiempoRealContent: ResourcePageContent = {
     },
     {
       id: 'limites',
-      heading: 'Lo que no se afirma',
+      heading: 'Qué no incluye un inventario en tiempo real',
       body: [
-        'No hay en este sitio evidencia de una integración nativa que deje el ERP actualizado al segundo de cada lectura. Si un operativo muestra avance en un tablero, eso se describe como avance del conteo, no como stock maestro en vivo.',
+        'Actualizar el ERP al instante de cada lectura depende del sistema del cliente y del alcance acordado. Un tablero de avance del conteo muestra el operativo en curso, no el stock maestro en vivo por sí solo.',
       ],
     },
   ],

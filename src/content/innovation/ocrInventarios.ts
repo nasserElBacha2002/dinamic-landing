@@ -41,7 +41,7 @@ export const ocrInventariosContent: ResourcePageContent = {
       id: 'limites',
       heading: 'Límites',
       body: [
-        'No hay en este sitio un porcentaje de acierto publicable. No se afirma que el OCR cuente bultos sin etiqueta ni que reemplace al inventarista.',
+        'No publicamos porcentajes de acierto del OCR en esta guía. La lectura óptica ayuda cuando hay etiqueta visible; no cubre bultos sin código ni el recorrido del inventarista en piso.',
         'Dinamic Systems usa lectura óptica cuando el predio tiene etiquetas visibles y el plan lo incluye —en captura móvil o en imagen, a veces aérea. El alcance lo dice; no hay un OCR universal.',
       ],
     },

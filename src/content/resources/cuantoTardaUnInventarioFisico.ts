@@ -41,7 +41,7 @@ export const cuantoTardaUnInventarioFisicoContent: ResourcePageContent = {
     },
     {
       id: 'ejemplos',
-      heading: 'Ejemplos conceptuales (sin números inventados)',
+      heading: 'Ejemplos de cómo cambia la duración',
       body: [
         'Un local de retail con salón y depósito interno chico, bien identificado y con horario de cierre, suele ser un operativo concentrado en una ventana corta. Un CD con racks altos, varias cámaras y despacho nocturno no se estima igual: hay que partir zonas y turnos.',
         'Si el objetivo es un cíclico de un pasillo crítico, la pregunta correcta no es “cuánto tarda un inventario” sino “cuánto tarda este recorte, con esta regla de movimiento”.',

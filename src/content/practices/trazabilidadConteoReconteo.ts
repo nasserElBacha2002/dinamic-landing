@@ -43,7 +43,7 @@ export const trazabilidadConteoReconteoContent: ResourcePageContent = {
       id: 'limites',
       heading: 'Límites',
       body: [
-        'El medio de captura define cuánto rastro hay. Papel deja hoja, zona y turno —más débil. Un sistema puede guardar ambos eventos; si no los guarda, no se afirma que los guarda.',
+        'El medio de captura define cuánto rastro hay. Papel deja hoja, zona y turno —más débil. Un sistema puede guardar ambos eventos; si el medio elegido no registra conteo y reconteo por separado, el rastro se limita a lo que permita.',
         'Dinamic Systems trata conteo y reconteo como hechos distintos cuando el plan lo pide. El detalle de campos se acuerda en el alcance, no como un eslogan de “trazabilidad total”.',
       ],
     },

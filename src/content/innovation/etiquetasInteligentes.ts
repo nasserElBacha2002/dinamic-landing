@@ -5,7 +5,7 @@ export const etiquetasInteligentesContent: ResourcePageContent = {
   eyebrow: 'Innovación',
   h1: 'Etiquetas e identificación en el inventario',
   summary:
-    'Una etiqueta “inteligente” en este contexto es una identificación estable de ítem o de ubicación —código, texto, QR— que se puede volver a leer. No se afirma RFID, NFC ni sensores que el proyecto no documenta. La inteligencia está en la consistencia, no en el material.',
+    'Una etiqueta “inteligente” en este contexto es una identificación estable de ítem o de ubicación —código, texto, QR— que se puede volver a leer. RFID y sensores entran solo si ya están en el predio; la clave es la consistencia del código, no el material.',
   datePublished: '2026-10-28',
   dateModified: '2026-10-28',
   authorName: 'Dinamic Systems',

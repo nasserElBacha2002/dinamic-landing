@@ -48,7 +48,7 @@ export const inventarioInternoVsTercerizadoContent: ResourcePageContent = {
       id: 'dinamic',
       heading: 'Dónde entra Dinamic Systems',
       body: [
-        'Dinamic Systems es un tercero que ejecuta inventarios físicos, cíclicos y auditorías. En esta página no se afirma que contratar sea siempre mejor: si el equipo interno tiene método, tiempo y un objetivo puramente operativo, puede ser la opción adecuada.',
+        'Dinamic Systems es un tercero que ejecuta inventarios físicos, cíclicos y auditorías. Contratar no es la única vía: si el equipo interno tiene método, tiempo y un objetivo puramente operativo, puede ser la opción adecuada.',
         'Cuando el pedido es independencia, cobertura o un informe defendible, el servicio se evalúa con alcance, fechas y condiciones del sitio —los mismos criterios que debería usar cualquier proveedor.',
       ],
     },

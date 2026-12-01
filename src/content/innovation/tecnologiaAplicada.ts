@@ -34,7 +34,7 @@ export const tecnologiaAplicadaContent: ResourcePageContent = {
       heading: 'Límites de este mapa',
       body: [
         'Esta URL no profundiza cada subtema. IA, visión, drones, etiquetas, móvil/offline y “tiempo real” tienen página propia. Acá importa el orden: identificar → capturar → validar → sincronizar.',
-        'No se afirma un stack propietario ni una integración automática con cualquier ERP. Eso se define por operativo.',
+        'El mix de captura e integración con ERP depende de cada operativo: layout, conectividad, etiquetas y entregables acordados con el cliente.',
       ],
     },
   ],

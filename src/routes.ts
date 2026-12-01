@@ -384,9 +384,9 @@ export const publishedRoutes = [
     pageType: 'resource',
     breadcrumbLabels: ['Recursos', 'Cuánto tarda un inventario físico'],
     seo: {
-      title: 'Cuánto tarda un inventario físico',
+      title: 'Cuánto tarda un inventario físico y cómo estimarlo',
       description:
-        'La duración de un inventario físico depende de SKU, ubicaciones, layout, preparación, tecnología, operadores, reconteo y si la operación sigue activa.',
+        'Qué define la duración de un inventario físico: posiciones, SKU, preparación, dotación, reconteos y si la operación sigue activa. Cómo lo estimamos.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -443,7 +443,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Cuánto cuesta un inventario físico',
       description:
-        'Variables de costo de un inventario físico: volumen, ubicaciones, duración, personal, horario, desplazamiento, complejidad y entregables. Sin tarifas inventadas.',
+        'Qué variables definen el costo de un inventario físico: volumen, ubicaciones, duración, personal, horario, desplazamiento y entregables. Guía para cotizar.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -649,7 +649,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Qué hace auditable el resultado de un inventario',
       description:
-        'Qué rastro deja un inventario auditable: origen del dato, operador, ubicación, conteo, reconteo, cambios y exportables. Sin claims técnicos no documentados.',
+        'Qué datos debe conservar un inventario físico para ser auditable: operador, ubicación, conteo, reconteo y cambios. Cómo lo resolvemos en Dinamic Systems.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -866,7 +866,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Etiquetas e identificación en el inventario',
       description:
-        'Identificación de ítem y ubicación con códigos, etiquetas impresas y QR. Sin afirmar RFID u otros hardwares no documentados.',
+        'Etiquetas, códigos de barras y QR para identificar ítems y ubicaciones en un inventario físico: cuándo convienen y cómo prepararlas antes del conteo.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -898,7 +898,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Qué significa un inventario físico en tiempo real',
       description:
-        'Tiempo real no es una sola cosa: captura durante operación, avance cercano al evento, cíclicos, ERP/WMS o consolidación posterior. Sin sync instantánea no documentada.',
+        'Qué significa un inventario físico «en tiempo real»: avance del conteo, conteos cíclicos e integración con ERP/WMS. Cómo planificarlo en tu depósito.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,

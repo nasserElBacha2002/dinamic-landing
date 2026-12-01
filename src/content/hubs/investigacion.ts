@@ -11,7 +11,7 @@ export const investigacionHubContent: HubPageContent = {
   eyebrow: 'Investigación',
   h1: 'Investigación sobre inventarios físicos',
   summary:
-    'Material metodológico para entender el ciclo de un inventario. No hay aquí benchmarks, estadísticas ni casos: solo se publica lo que se puede sostener sin evidencia inventada.',
+    'Material metodológico para entender el ciclo de un inventario. No hay aquí benchmarks, estadísticas ni casos de cliente hasta contar con evidencia verificable del proyecto.',
   sections: [
     {
       id: 'alcance',

@@ -15,7 +15,7 @@ export const inteligenciaArtificialContent: ResourcePageContent = {
       heading: 'Respuesta directa',
       body: [
         'Usos concretos posibles: clasificar capturas o excepciones, asistir la lectura cuando el código viene sucio o incompleto, comparar un resultado contra reglas (unidad, ubicación vacía con cantidad, doble captura) y priorizar qué revisar. El cierre sigue siendo de una persona con criterio de reconteo.',
-        'No se afirma que un modelo “cuente el depósito”. Contar es recorrer e identificar. La IA, cuando existe en el flujo, trabaja sobre datos ya capturados o sobre hipótesis de inconsistencia.',
+        'Un modelo no reemplaza el recorrido del depósito: contar es ir posición por posición e identificar. La IA, cuando entra en el flujo, trabaja sobre datos ya capturados o sobre hipótesis de inconsistencia.',
       ],
     },
     {

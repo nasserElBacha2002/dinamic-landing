@@ -5,7 +5,7 @@ export const cuantoCuestaUnInventarioFisicoContent: ResourcePageContent = {
   eyebrow: 'Recurso',
   h1: 'Cuánto cuesta un inventario físico',
   summary:
-    'El costo de un inventario físico no es un precio de lista. Depende del volumen a recorrer, de las ubicaciones, de la duración, del personal, del horario, del desplazamiento, de la complejidad del sitio y de los entregables. Esta guía explica esas variables. No publica tarifas ni rangos inventados.',
+    'El costo de un inventario físico no es un precio de lista. Depende del volumen a recorrer, de las ubicaciones, de la duración, del personal, del horario, del desplazamiento, de la complejidad del sitio y de los entregables. Esta guía explica esas variables para preparar una cotización con datos del sitio.',
   datePublished: '2026-10-28',
   dateModified: '2026-10-28',
   authorName: 'Dinamic Systems',

@@ -5,7 +5,7 @@ export const resultadosAuditablesContent: ResourcePageContent = {
   eyebrow: 'Buena práctica',
   h1: 'Qué hace auditable el resultado de un inventario',
   summary:
-    'Un inventario es auditable cuando se puede reconstruir de dónde salió cada número: ubicación, operador, conteo, reconteo si hubo, y el archivo exportable. No es un eslogan. Esta página describe ese rastro. No afirma capacidades de software que el proyecto no documenta, ni reemplaza el servicio de auditoría.',
+    'Un inventario es auditable cuando se puede reconstruir de dónde salió cada número: ubicación, operador, conteo, reconteo si hubo, y el archivo exportable. Esta página describe ese rastro y qué esperar del informe según el alcance acordado.',
   datePublished: '2026-10-28',
   dateModified: '2026-10-28',
   authorName: 'Dinamic Systems',
@@ -33,10 +33,10 @@ export const resultadosAuditablesContent: ResourcePageContent = {
     },
     {
       id: 'limites',
-      heading: 'Límites (qué no se afirma acá)',
+      heading: 'Alcance de esta guía',
       body: [
-        'Esta web no documenta, con evidencia de producto, cada campo de cada app o integración. No se afirma “trazabilidad total”, “tiempo real” ni “conexión nativa con cualquier ERP” como hecho técnico universal.',
-        'Lo que sí se puede afirmar del servicio de Dinamic Systems es que el inventario se registra por ubicación, con reconteos cuando corresponde, y se entrega un informe según el alcance acordado. El detalle de campos se define en ese alcance.',
+        'Cada aplicación o integración guarda campos distintos. Aquí no damos por hecho “trazabilidad total”, stock en vivo ni conexión nativa con cualquier ERP: depende del sistema del cliente y del alcance.',
+        'En Dinamic Systems el inventario se registra por ubicación, con reconteos cuando corresponde, y se entrega un informe según el alcance acordado. El detalle de campos se define en ese alcance.',
       ],
     },
     {
