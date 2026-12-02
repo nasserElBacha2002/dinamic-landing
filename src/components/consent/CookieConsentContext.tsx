@@ -7,6 +7,7 @@ import {
   invalidateStoredCookieConsentBestEffort,
   type CookieConsentChoice,
 } from '@/lib/analytics/consent';
+import { shouldClearMeasurementCookiesOnEssential } from '@/lib/analytics/consentPolicy';
 import { clearThirdPartyMeasurementCookiesBestEffort } from '@/lib/analytics/measurementCookies';
 import {
   onMeasurementConsentGrantedForPageViews,
@@ -47,7 +48,9 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
       }
       if (next === 'essential') {
         onMeasurementConsentRevokedForPageViews();
-        clearThirdPartyMeasurementCookiesBestEffort();
+        if (shouldClearMeasurementCookiesOnEssential()) {
+          clearThirdPartyMeasurementCookiesBestEffort();
+        }
       }
       if (next === 'measurement' && prior !== 'measurement') {
         onMeasurementConsentGrantedForPageViews(pathname, search, document.title);

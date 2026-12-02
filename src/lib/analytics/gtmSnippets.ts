@@ -1,6 +1,8 @@
 /**
- * Shared GTM + Consent Mode default snippets (build HTML injection and runtime checks).
- * Consent stays denied until a CMP updates it (no cookies de ads/analytics por defecto).
+ * Único bloque de Consent Mode v2 + GTM (inyección en el HTML de build).
+ * El default va denied antes de gtm.js. No agregar otro default.
+ * Incluye ads_data_redaction y url_passthrough. El update lo hace la app
+ * (applyCookieConsentChoice) y, si ya había aceptación, el script de restore.
  */
 
 import { COOKIE_CONSENT_STORAGE_KEY, COOKIE_CONSENT_VERSION } from './consent';

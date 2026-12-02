@@ -248,7 +248,10 @@ cp .env.frontend.example .env
 
 ```env
 VITE_API_BASE_URL=https://api-landing.dinamiceducation.com
+VITE_MEASUREMENT_CONSENT_POLICY=advanced
 ```
+
+`VITE_MEASUREMENT_CONSENT_POLICY=advanced` es la política de medición del build de producción (aprobada por Nasser el 2/12/2026). Si se omite, el build de producción igual usa `advanced`. No hace falta `VITE_GTM_CONTAINER_ID`: el contenedor de Systems queda `GTM-N7NS8Z47`. No definas otros IDs.
 
 Generá el build:
 
@@ -257,7 +260,7 @@ npm install
 npm run build
 ```
 
-Subí el contenido de `dist/` a `public_html` en Hostinger, reemplazando al menos `index.html` y `assets/`.
+Subí el contenido de `dist/` a `public_html` en Hostinger. No toques `public_html/a/`. Borrá antes la carpeta `public_html/assets/` (bundles con hash viejos) y subí la nueva. El detalle, incluido el comando `rm -rf assets` desde `public_html`, está en `deploy/HOSTINGER_FRONTEND.md`.
 
 Vite embebe `VITE_API_BASE_URL` en el bundle en tiempo de build. Si el build se hizo con `http://localhost:3001`, el formulario seguirá apuntando ahí aunque el backend en producción esté bien.
 

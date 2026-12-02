@@ -4,7 +4,8 @@ import { useCookieConsent } from '@/components/consent/CookieConsentContext';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
 
 /**
- * Banner mínimo: sin cookies de medición/publicidad hasta que el usuario acepte.
+ * Banner de medición. Sin aceptación no se guardan cookies de medición.
+ * En advanced, Google puede recibir señales sin cookies; el texto lo dice.
  */
 export function CookieConsentBanner() {
   const { choice, setChoice } = useCookieConsent();
@@ -40,9 +41,12 @@ export function CookieConsentBanner() {
         style={{ pointerEvents: 'auto' }}
       >
         <Text fz="sm" mb="sm">
-          Usamos cookies de medición y publicidad (Google Tag Manager) para entender el uso del sitio y medir
-          consultas. Solo se activan si las aceptás. Las cookies estrictamente necesarias para la seguridad del sitio
-          pueden usarse sin consentimiento adicional.
+          Usamos Google Tag Manager, Google Analytics y Google Ads (Google LLC, Estados Unidos) para medir visitas y
+          solicitudes de contacto. Sin aceptación no guardamos cookies de medición; Google puede recibir señales sin
+          cookies (pings sin identificadores persistentes) para medición agregada. Si aceptás, se usan cookies _ga y
+          _gcl_*. El evento de contacto no envía datos personales. Las cookies estrictamente necesarias para la
+          seguridad del sitio pueden usarse sin consentimiento adicional. Podés cambiar o revocar tu decisión en
+          cualquier momento desde «Configuración de cookies».
         </Text>
         <Group justify="flex-end" gap="sm" wrap="wrap">
           <Button variant="default" size="compact-sm" onClick={() => setChoice('essential')}>

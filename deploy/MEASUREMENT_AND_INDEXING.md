@@ -21,7 +21,7 @@
 | `VITE_ANALYTICS_PROVIDER` | `plausible` \| `none` / omitido |
 | `VITE_PLAUSIBLE_DOMAIN` | Dominio Plausible (obligatorio si provider=plausible) |
 
-**Restricción:** `gtag` / GA4 está **bloqueado** en el código hasta implementar un consent manager. Si se configura `gtag`, no se cargan scripts.
+**GTM de Systems:** el build de producción carga `GTM-N7NS8Z47` con Consent Mode v2 (default denied). La política `VITE_MEASUREMENT_CONSENT_POLICY=advanced` está aprobada por Nasser el 2/12/2026. `gtag` directo (`VITE_ANALYTICS_PROVIDER=gtag`) sigue bloqueado: la medición entra por GTM, no por un snippet suelto de GA4.
 
 Eventos (sin PII ni texto libre del formulario):
 
@@ -33,7 +33,7 @@ Eventos (sin PII ni texto libre del formulario):
 ### Privacidad / cookies
 
 - **Plausible**: sin cookies propias típicas; banner no obligatorio por defecto (confirmar con asesoría local).
-- **GA4**: no activar sin consentimiento y política aprobada.
+- **GTM / GA4 / Google Ads:** Consent Mode advanced en el build de producción. Sin aceptación no se guardan cookies de medición; Google puede recibir señales sin cookies. Al aceptar se usan cookies `_ga` y `_gcl_*`. El evento `generate_lead` no lleva datos personales.
 - **Páginas legales públicas:** no publicadas hasta texto aprobado. Ver `deploy/CONTENT_EVIDENCE.md` / backlog legal. No usar placeholders `noindex` en producción.
 
 ## Monitoreo GEO manual

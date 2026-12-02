@@ -63,7 +63,9 @@ function pushDataLayer(payload: Record<string, unknown>): void {
 
 /**
  * Emite `generate_lead` una sola vez por `submissionId` confirmado por el backend.
- * Sin PII: solo metadatos de formulario y página.
+ * Sin datos personales: no incluye email, teléfono, nombre, empresa ni texto libre.
+ * Campos: event, form_id, lead_type, page_type, transaction_id y, si hay,
+ * operation_type (opción cerrada del formulario, no el mensaje).
  */
 export function emitGenerateLeadForConfirmedSubmission(payload: ConfirmedLeadPayload): boolean {
   if (!payload.submissionId) return false;
