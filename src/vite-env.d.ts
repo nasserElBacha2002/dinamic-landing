@@ -11,6 +11,12 @@ interface ImportMetaEnv {
   readonly VITE_PLAUSIBLE_DOMAIN?: string;
   /** GTM container, ej. GTM-N7NS8Z47. En build prod usa ese ID por defecto; `none` desactiva. */
   readonly VITE_GTM_CONTAINER_ID?: string;
+  /**
+   * `advanced` | `conservative`.
+   * En el build de producción, si se omite, la política es advanced
+   * (Nasser, 2/12/2026).
+   */
+  readonly VITE_MEASUREMENT_CONSENT_POLICY?: string;
 }
 
 interface ImportMeta {

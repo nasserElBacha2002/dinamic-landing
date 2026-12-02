@@ -26,10 +26,44 @@ export function CookiePreferencesPanel() {
         <Text size="sm" c="dimmed">
           Estado actual: <strong>{current}</strong>
         </Text>
-        <Text size="sm">
-          Las cookies de medición (Google Tag Manager) solo se activan si aceptás. Podés cambiar o revocar tu decisión en
-          cualquier momento.
-        </Text>
+        <Stack gap="sm">
+          <Text size="sm" fw={700}>
+            Quién mide y para qué
+          </Text>
+          <Text size="sm">
+            Usamos Google Tag Manager, Google Analytics y Google Ads, de Google LLC (Estados Unidos), para medir las
+            visitas al sitio y las solicitudes de contacto.
+          </Text>
+          <Text size="sm" fw={700}>
+            Sin aceptación
+          </Text>
+          <Text size="sm">
+            Si elegís «Solo necesarias», o si todavía no elegiste, no guardamos cookies de medición. Google puede
+            recibir señales sin cookies (pings sin identificadores persistentes) para una medición agregada.
+          </Text>
+          <Text size="sm" fw={700}>
+            Con aceptación
+          </Text>
+          <Text size="sm">
+            Si aceptás las cookies de medición, el sitio permite cookies como _ga y _gcl_*.
+          </Text>
+          <Text size="sm" fw={700}>
+            Solicitud de contacto
+          </Text>
+          <Text size="sm">
+            El evento de contacto que se envía a la medición no incluye datos personales: no viajan el email, el
+            teléfono, el nombre, la empresa ni el texto libre del mensaje.
+          </Text>
+          <Text size="sm" fw={700}>
+            Cómo cambiar o revocar
+          </Text>
+          <Text size="sm">
+            Podés cambiar o revocar tu decisión en cualquier momento desde este panel o desde «Configuración de
+            cookies» en el pie de página. «Solo necesarias» deja el consentimiento en denegado y «Aceptar cookies de
+            medición» lo vuelve a permitir. No borramos por código las cookies _ga ni _gcl_* que ya estén en el
+            navegador: Google deja de usarlas para medir. La revocación no borra datos ya enviados a terceros.
+          </Text>
+        </Stack>
         <Group justify="flex-end" gap="sm" wrap="wrap">
           <Button variant="default" onClick={() => setChoice('essential')}>
             Solo necesarias
@@ -38,8 +72,7 @@ export function CookiePreferencesPanel() {
         </Group>
       </Stack>
       <Box component="p" fz="xs" c="dimmed" mt="md" m={0}>
-        La revocación no borra datos ya enviados a terceros. Eliminamos cookies de medición en este dominio cuando es
-        técnicamente posible.
+        Última actualización: 2 de diciembre de 2026.
       </Box>
     </Modal>
   );

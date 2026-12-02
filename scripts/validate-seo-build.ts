@@ -553,6 +553,24 @@ async function main(): Promise<void> {
     if (!sampleHtml.includes('gtag(\'consent\', \'default\'')) {
       fail('home: missing Consent Mode default before GTM');
     }
+    const defaultBlock = sampleHtml.slice(
+      sampleHtml.indexOf('id="ds-gtm-consent-default"'),
+      sampleHtml.indexOf('id="ds-gtm-consent-restore"'),
+    );
+    for (const key of ['ad_storage', 'analytics_storage', 'ad_user_data', 'ad_personalization'] as const) {
+      if (!defaultBlock.includes(`${key}: 'denied'`)) {
+        fail(`home: Consent Mode default must deny ${key} before GTM`);
+      }
+    }
+    if ((sampleHtml.match(/id="ds-gtm-consent-default"/g) ?? []).length !== 1) {
+      fail('home: Consent Mode default block must appear exactly once');
+    }
+    if (!defaultBlock.includes("gtag('set', 'ads_data_redaction', true)")) {
+      fail('home: Consent Mode default must set ads_data_redaction true');
+    }
+    if (!defaultBlock.includes("gtag('set', 'url_passthrough', true)")) {
+      fail('home: Consent Mode default must keep url_passthrough true');
+    }
     if (!sampleHtml.includes('id="ds-gtm-consent-restore"')) {
       fail('home: missing consent restore script before GTM');
     }
@@ -569,16 +587,20 @@ async function main(): Promise<void> {
     ok(`GTM ${gtmId} on home + servicios with Consent Mode default`);
   }
 
-  const assetDir = path.join(distDir, 'assets');
-  const jsEntries = await fs.readdir(assetDir).catch(() => [] as string[]);
-  const jsBundles = jsEntries.filter((name) => name.endsWith('.js'));
-  for (const name of jsBundles) {
-    const source = await fs.readFile(path.join(assetDir, name), 'utf-8');
-    if (/VITE_MEASUREMENT_CONSENT_POLICY[^;]{0,80}advanced/i.test(source)) {
-      fail(`production bundle ${name} embeds VITE_MEASUREMENT_CONSENT_POLICY=advanced`);
-    }
+  const policySrc = await fs.readFile(
+    path.join(__dirname, '../src/lib/analytics/consentPolicy.ts'),
+    'utf-8',
+  );
+  if (!/import\.meta\.env\.PROD\) return 'advanced'/.test(policySrc)) {
+    fail('el build de producción debe usar advanced cuando falta VITE_MEASUREMENT_CONSENT_POLICY');
   }
-  ok('measurement consent policy build: not advanced');
+  if (!policySrc.includes('2/12/2026')) {
+    fail('falta la aprobación de Nasser del 2/12/2026 en consentPolicy.ts');
+  }
+  if (!policySrc.includes('shouldClearMeasurementCookiesOnEssential')) {
+    fail('advanced debe poder no borrar cookies de medición');
+  }
+  ok('measurement consent policy: advanced por defecto en producción (aprobado el 2/12/2026)');
 
   console.log('[validate:seo-build] all checks passed');
 }

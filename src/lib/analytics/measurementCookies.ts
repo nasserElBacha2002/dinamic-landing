@@ -1,5 +1,7 @@
 /**
- * Limpieza best-effort de cookies host-only de medición tras revocar consentimiento.
+ * Limpieza best-effort de cookies host-only de medición.
+ * Solo la llama la política conservative al elegir «Solo necesarias».
+ * En advanced no se usa: Consent Mode gobierna _ga, _gcl_* y el resto.
  *
  * Limitaciones:
  * - No puede borrar cookies HttpOnly ni cookies de terceros establecidas por dominios Google.
