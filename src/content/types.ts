@@ -115,7 +115,13 @@ export type CaseStudyPageContent = PageContentBase & {
   };
 };
 
+export type FaqPageContent = Pick<PageContentBase, 'h1' | 'summary'> & {
+  kind: 'faq';
+  faq: FaqItem[];
+};
+
 export type InteriorPageContent =
+  | FaqPageContent
   | ServicePageContent
   | IndustryPageContent
   | ResourcePageContent

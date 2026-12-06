@@ -8,16 +8,16 @@ import classes from '@/components/sections/FaqSection.module.css';
 type FaqSectionProps = {
   items: FaqItem[];
   eyebrow?: string;
-  title?: string;
-  subtitle?: string;
+  title: string;
+  subtitle: string;
   id?: string;
 };
 
 export function FaqSection({
   items,
   eyebrow = 'Preguntas frecuentes',
-  title = 'Respuestas sobre inventarios físicos',
-  subtitle = 'Orientación práctica para empresas que necesitan evaluar un inventario en depósitos, retail u operaciones logísticas.',
+  title,
+  subtitle,
   id = 'faq',
 }: FaqSectionProps) {
   return (
@@ -30,7 +30,7 @@ export function FaqSection({
             </Text>
             <Text
               id={`${id}-heading`}
-              component="h2"
+              component="h1"
               fz={{ base: rem(32), sm: rem(40) }}
               fw={800}
               c="gray.9"

@@ -1,6 +1,7 @@
 import { createElement, type ComponentType } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { SiteLayout } from '@/layouts/SiteLayout';
+import { InventoryFaqPage } from '@/pages/InventoryFaqPage';
 import { HomePage } from '@/pages/HomePage';
 import {
   AuditoriaInventariosPage,
@@ -25,6 +26,7 @@ import { interiorContentByRouteId } from '@/content/registry';
 
 const pageByRouteId = {
   home: HomePage,
+  'inventory-faq': InventoryFaqPage,
   'hub-servicios': ServiciosHubPage,
   'hub-industrias': IndustriasHubPage,
   'hub-recursos': RecursosHubPage,

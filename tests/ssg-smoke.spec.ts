@@ -22,6 +22,10 @@ function assertClean(pageErrors: string[], consoleErrors: string[]) {
 
 test.describe('SSG multipage smoke', () => {
   test.beforeEach(async ({ page }) => {
+    // Keep rendering and navigation checks independent of third-party network access.
+    await page.route('https://www.googletagmanager.com/gtm.js?*', (route) =>
+      route.fulfill({ contentType: 'application/javascript', body: '' }),
+    );
     await page.route('**/api/contact', async (route) => {
       await route.fulfill({
         status: 200,
@@ -49,6 +53,36 @@ test.describe('SSG multipage smoke', () => {
     await expect(page.locator('#contacto form')).toBeVisible();
     assertClean(pageErrors, consoleErrors);
   });
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`inventory FAQ from footer to evaluation at ${viewport.width}px`, async ({ page, request }) => {
+      const { pageErrors, consoleErrors } = await collectErrors(page);
+      await page.setViewportSize(viewport);
+      const response = await request.get('/preguntas-frecuentes/');
+      expect(response.status()).toBe(200);
+      expect(await response.text()).toContain('Respuestas sobre inventarios físicos');
+
+      await page.goto('/', { waitUntil: 'networkidle' });
+      await expect(page.locator('#faq')).toHaveCount(0);
+      await page.locator('footer').getByRole('link', { name: 'Preguntas frecuentes' }).click();
+      await expect(page).toHaveURL(/\/preguntas-frecuentes\/$/);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Respuestas sobre inventarios físicos');
+      const questions = page.locator('#faq details');
+      await expect(questions).toHaveCount(9);
+      await questions.first().locator('summary').click();
+      await expect(questions.first()).toHaveAttribute('open', '');
+      await expect(questions.first().locator('p')).toBeVisible();
+
+      const cta = page.locator('main').getByRole('link', { name: 'Solicitar evaluación de inventario' });
+      await cta.click();
+      await expect(page).toHaveURL(/\/#contacto$/);
+      await expect(page.locator('#contacto form')).toBeVisible();
+      assertClean(pageErrors, consoleErrors);
+    });
+  }
 
   test('service page + contact hash from interior', async ({ page }) => {
     const { pageErrors, consoleErrors } = await collectErrors(page);
@@ -168,7 +202,8 @@ test.describe('SSG multipage smoke', () => {
       const abs = match[1] ?? '';
       return abs.replace('https://dinamicsystems.com', '') || '/';
     });
-    expect(locs.length).toBe(47);
+    expect(locs.length).toBe(48);
+    expect(locs).toContain('/preguntas-frecuentes/');
     expect(locs).toContain('/buenas-practicas/');
     expect(locs).toContain('/recursos/por-que-no-coincide-el-stock/');
     expect(locs).toContain('/recursos/checklist-inventario-fisico/');

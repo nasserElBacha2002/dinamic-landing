@@ -182,7 +182,7 @@ async function main(): Promise<void> {
     const faqTypes = content?.faq?.length ? ['FAQPage'] : [];
     const schemaTypes =
       route.pageType === 'home'
-        ? ['Organization', 'WebSite', 'WebPage', 'Service', 'FAQPage']
+        ? ['Organization', 'WebSite', 'WebPage', 'Service']
         : route.pageType === 'service'
           ? ['Organization', 'BreadcrumbList', 'Service', ...faqTypes]
           : route.pageType === 'resource'
@@ -206,14 +206,15 @@ async function main(): Promise<void> {
           ? [
               'Dinamic Systems',
               'empresa argentina',
-              '¿Dinamic Systems realiza inventarios en depósitos?',
               'Solicitá una evaluación para tu inventario',
             ]
           : [content?.h1 ?? '', content?.faq?.[0]?.question ?? ''].filter(Boolean),
       mustIncludeHrefs:
         route.pageType === 'home'
-          ? routesForHomeExplore().map((r) => r.path)
-          : content?.relatedLinks.map((l) => l.to),
+          ? [...routesForHomeExplore().map((r) => r.path), '/preguntas-frecuentes/']
+          : route.pageType === 'faq'
+            ? ['/#contacto', '/recursos/']
+            : content && content.kind !== 'faq' ? content.relatedLinks.map((l) => l.to) : undefined,
     });
 
     if (route.pageType === 'hub' && content?.kind === 'hub') {
@@ -259,17 +260,10 @@ async function main(): Promise<void> {
     ) as
       | { '@id'?: string; mainEntity?: Array<{ name?: string; acceptedAnswer?: { text?: string } }> }
       | undefined;
-    const visibleFaq = content?.faq ?? (route.pageType === 'home' ? undefined : undefined);
+    const visibleFaq = content?.faq;
     if (route.pageType === 'home') {
-      if (!faqNode?.mainEntity?.length) fail('home: FAQPage mainEntity empty');
-      for (const q of faqNode.mainEntity) {
-        const name = q.name ?? '';
-        const answer = q.acceptedAnswer?.text ?? '';
-        if (!name || !$page('#root').text().includes(name)) fail(`home: FAQ question missing in HTML: ${name}`);
-        if (!answer || !$page('#root').text().includes(answer)) fail(`home: FAQ answer missing in HTML: ${name}`);
-      }
+      if (faqNode || $page('#faq').length) fail('home: FAQ content or schema still present');
       if (/AggregateRating|Review/.test(rawLd)) fail('home: forbidden Review/AggregateRating in JSON-LD');
-      ok('home: FAQPage matches visible FAQ HTML');
     } else if (visibleFaq?.length) {
       const expectedId = `${absoluteUrl(route.loc)}#faq`;
       if (faqNode?.['@id'] !== expectedId) {
@@ -302,7 +296,7 @@ async function main(): Promise<void> {
       fail(`${route.id}: FAQPage schema present without visible FAQ`);
     }
 
-    if (content?.relatedLinks && route.pageType !== 'hub') {
+    if (content && content.kind !== 'faq' && content.relatedLinks && route.pageType !== 'hub') {
       const links = content.relatedLinks;
       if (links.length < 2 || links.length > 5) {
         fail(`${route.id}: relatedLinks must be 2–5 (got ${links.length})`);
@@ -337,7 +331,7 @@ async function main(): Promise<void> {
   const commercialRelatedSignatures = new Map<string, string>();
   for (const id of commercialFaqIds) {
     const content = interiorContentByRouteId[id];
-    if (!content?.faq?.length) fail(`${id}: commercial landing must have visible FAQ`);
+    if (!content?.faq?.length || content.kind === 'faq') fail(`${id}: commercial landing must have visible FAQ`);
     for (const item of content.faq) {
       const prior = commercialQuestions.get(item.question);
       if (prior) fail(`repeated FAQ question on ${id} and ${prior}: ${item.question}`);

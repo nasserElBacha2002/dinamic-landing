@@ -1,10 +1,10 @@
-import type { FaqItem } from '@/content/types';
+import type { FaqItem, FaqPageContent } from '@/content/types';
 
 /**
- * Home FAQ — visible HTML answers. FAQPage JSON-LD must mirror this list exactly.
+ * Inventory FAQ — visible HTML answers. FAQPage JSON-LD must mirror this list exactly.
  * Do not add promotional or unverified claims.
  */
-export const homeFaqItems: FaqItem[] = [
+const inventoryFaqItems: FaqItem[] = [
   {
     question: '¿Dinamic Systems realiza inventarios en depósitos?',
     answer:
@@ -51,3 +51,10 @@ export const homeFaqItems: FaqItem[] = [
       'La localidad, el tipo de operación, el volumen aproximado, la cantidad estimada de referencias o ubicaciones, el tipo de almacenamiento y la fecha objetivo ayudan a definir el alcance.',
   },
 ];
+
+export const inventoryFaqContent: FaqPageContent = {
+  kind: 'faq',
+  h1: 'Respuestas sobre inventarios físicos',
+  summary: 'Orientación práctica para empresas que necesitan evaluar un inventario en depósitos, retail u operaciones logísticas.',
+  faq: inventoryFaqItems,
+};

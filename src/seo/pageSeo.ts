@@ -1,5 +1,4 @@
 import type { HubPageContent, InteriorPageContent, ResourcePageContent } from '@/content/types';
-import { homeFaqItems } from '@/content/home/faq';
 import {
   absoluteUrl,
   childRoutesForGroup,
@@ -91,7 +90,6 @@ export function buildJsonLdForRoute(
           'Planificación y ejecución de inventarios físicos para depósitos, centros de distribución, retail y operaciones logísticas.',
         url: pageUrl,
       }),
-      buildFaqPageJsonLd(homeFaqItems),
     ]);
   }
 

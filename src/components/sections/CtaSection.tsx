@@ -4,7 +4,7 @@ import { motionDuration } from '@/components/animations/variants';
 import { BrandButton } from '@/components/ui/BrandButton';
 import { contentMaxWidth } from '@/theme/theme';
 
-export function CtaSection() {
+export function CtaSection({ contactHref = '#contacto' }: { contactHref?: string } = {}) {
   return (
     <Box component="section" pt={{ base: '4rem', md: '6rem' }} className="ds-bg-cta">
       <Container size="xl" px={{ base: 'md', md: 'xl' }} maw={contentMaxWidth} pb={{ base: '4rem', md: '5rem' }}>
@@ -31,7 +31,7 @@ export function CtaSection() {
           <MotionFadeIn direction="up" duration={motionDuration.base} delay={0.22}>
             <BrandButton
               component="a"
-              href="#contacto"
+              href={contactHref}
               size="xl"
               h={rem(64)}
               px={rem(40)}

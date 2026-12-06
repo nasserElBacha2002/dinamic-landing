@@ -1,3 +1,4 @@
+import { inventoryFaqContent } from '@/content/inventoryFaq';
 import type { InteriorPageContent } from '@/content/types';
 import { inventariosConDronesContent } from '@/content/services/inventariosConDrones';
 import { inventariosFisicosContent } from '@/content/services/inventariosFisicos';
@@ -51,6 +52,7 @@ import { metodologiaInventariosContent } from '@/content/research/metodologiaInv
  * Used by page components, prerender JSON-LD and SEO validation (no React).
  */
 export const interiorContentByRouteId: Record<string, InteriorPageContent> = {
+  'inventory-faq': inventoryFaqContent,
   'hub-servicios': serviciosHubContent,
   'hub-industrias': industriasHubContent,
   'hub-recursos': recursosHubContent,
