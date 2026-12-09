@@ -133,3 +133,65 @@ Medición: `deploy/MEASUREMENT_AND_INDEXING.md`.
 ### Build / API
 
 Antes de `npm run build` en Hostinger, definir `VITE_API_BASE_URL` (recomendado) o `VITE_DEPLOY_ENV=production` para el fallback explícito. No alcanza con un `vite build` genérico sin variables.
+
+## Deploy automático con GitHub Actions (DIN-614)
+
+Workflow: `.github/workflows/deploy-hostinger.yml`. Script: `scripts/deploy/hostinger-rsync.sh`. Lista de rutas: `deploy/hostinger-rsync-paths.txt`.
+
+**Reglas (Nasser, 09/12/2026):**
+
+- **No se borra nada en el servidor** (en `public_html`). No se usa `--delete` ni hay pasos de limpieza del docroot. Los bundles viejos de `assets/` quedan.
+- **Solo se suben las rutas de la lista explícita**, que se pasa con `rsync --files-from`. Además hay `--exclude` fijos para `/a/`, `/.vite/` y `/.htaccess`.
+  - La lista sale de un `npm run build:validated` sobre main `3313b44`.
+  - Archivos: `index.html`, `404.html`, `favicon.svg`, `logo.png`, `robots.txt` y `sitemap.xml`.
+  - Carpetas: `assets/`, `fonts/` y 7 carpetas de sección: `servicios/`, `industrias/`, `recursos/`, `buenas-practicas/`, `innovacion/`, `investigacion/` y `preguntas-frecuentes/` (esta última entró con el PR #3).
+- **`.htaccess` de la raíz queda afuera** hasta compararlo con el del servidor. Si hay que actualizarlo, se hace a mano o se agrega a la lista en un PR aparte.
+- **Backup previo solo de lo que se sobrescribe** (solo en deploy live).
+  - Antes del primer backup, el script crea `HOSTINGER_BACKUP_DIR` en el servidor con `mkdir -p` (la carpeta puede no existir aún).
+  - Corre un dry-run con checksum (`-rlcni`) y toma los archivos `>f` que no son nuevos.
+  - Esos archivos se empaquetan en `HOSTINGER_BACKUP_DIR/<AAAAMMDD-HHMMSS>-<sha>/overwritten-files.tar.gz`, fuera de `public_html`.
+  - Se guardan los últimos 5 backups. La poda solo borra carpetas con ese patrón **dentro de** `HOSTINGER_BACKUP_DIR` (no toca `public_html`).
+- **Por defecto todo es dry-run**, que solo imprime la lista itemizada:
+  - En `push` a main es dry-run salvo que la variable de repositorio `DEPLOY_LIVE` sea `true`.
+  - En `workflow_dispatch` es dry-run salvo que el input `dry_run` sea `false`.
+- **Autenticación:** clave SSH, nunca contraseña. Se usa `StrictHostKeyChecking=yes` con `HOSTINGER_SSH_KNOWN_HOSTS`.
+
+### Jobs
+
+1. **`validate`**: hace checkout del `ref` pedido (o del commit del push), corre `typecheck`, `build:validated` y `test:ssg-smoke`, y sube como artefacto el `dist/` validado junto con la lista y el script.
+2. **`deploy`**: depende de `validate`, usa el environment `production` y baja ese mismo artefacto. Define el modo y corre el script. Si es live, al final hace un smoke con curl a `/` y `/servicios/`, que deben dar 200.
+
+Hay un grupo de concurrencia `deploy-landing-systems` con `cancel-in-progress: false`.
+
+### Secrets y variables (por nombre)
+
+| Nombre | Tipo | Contenido |
+|---|---|---|
+| `HOSTINGER_SSH_HOST` | secret | IP o host SSH del plan |
+| `HOSTINGER_SSH_PORT` | secret | Puerto SSH (en shared hosting suele ser 65002) |
+| `HOSTINGER_SSH_USER` | secret | Usuario SSH |
+| `HOSTINGER_SSH_KEY` | secret | Clave **privada** ed25519 dedicada al deploy |
+| `HOSTINGER_SSH_KNOWN_HOSTS` | secret | Línea del host key del servidor, verificada contra la huella de hPanel |
+| `HOSTINGER_TARGET_DIR` | secret | Docroot: `.../domains/dinamicsystems.com/public_html` |
+| `HOSTINGER_BACKUP_DIR` | secret | Carpeta de backups fuera de `public_html` (por ejemplo `.../domains/dinamicsystems.com/deploy-backups`) |
+| `DEPLOY_LIVE` | variable de repo | `true` habilita el deploy real en push a main. Si no existe o tiene otro valor, es dry-run. |
+
+### Puesta en marcha (cada paso necesita el OK de Nasser)
+
+1. Generar una clave ed25519 dedicada y cargar **solo la pública** en hPanel → SSH Access → SSH keys.
+2. Obtener el host key con `ssh-keyscan -p <puerto> <host>` y comparar su huella (`ssh-keygen -lf`) con la que muestra hPanel. Si coincide, cargar esa línea en `HOSTINGER_SSH_KNOWN_HOSTS`.
+3. Cargar los secrets de la tabla.
+4. Correr el workflow a mano (workflow_dispatch, `dry_run=true`) y revisar la lista itemizada:
+   - No debe aparecer ninguna línea con `a/`, `.htaccess` ni `.vite/`.
+   - No debe aparecer `*deleting`.
+   - Revisar qué archivos figuran como sobrescriptura (`>f` sin `+++++++++`).
+5. Primer live: workflow_dispatch con `dry_run=false`, o crear la variable `DEPLOY_LIVE=true`.
+
+### Rollback
+
+- **Desde el backup:** bajar `overwritten-files.tar.gz` del backup correspondiente y extraerlo dentro de `public_html`. `tar -xzf` solo sobrescribe los archivos que contiene y no borra nada.
+  ```bash
+  cd <TARGET_DIR> && tar -xzf <BACKUP_DIR>/<fecha>-<sha>/overwritten-files.tar.gz
+  ```
+  Los archivos que el deploy agregó como nuevos no estaban en el backup y quedan en el servidor (no se borra nada).
+- **Desde Git:** Actions → Deploy Hostinger → Run workflow, con `ref` = commit anterior y `dry_run=false`. Reconstruye y valida ese commit y lo sube sin borrar nada.
