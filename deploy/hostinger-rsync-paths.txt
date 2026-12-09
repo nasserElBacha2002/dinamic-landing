@@ -1,0 +1,20 @@
+# DIN-614 — Lista explícita de rutas de dist/ que se suben a public_html.
+# Una ruta por línea, relativa a dist/. Las carpetas terminan en "/" e incluyen su contenido.
+# Todo lo que no esté acá NO se sube. Nunca se borra nada en el servidor (sin --delete).
+# Excluidos a propósito: a/ (directorio legado de Hostinger), .vite/ (manifest del build)
+# y .htaccess (queda afuera hasta compararlo con el del servidor).
+index.html
+404.html
+favicon.svg
+logo.png
+robots.txt
+sitemap.xml
+assets/
+fonts/
+servicios/
+industrias/
+recursos/
+buenas-practicas/
+innovacion/
+investigacion/
+preguntas-frecuentes/

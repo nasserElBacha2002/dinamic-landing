@@ -1,0 +1,135 @@
+# DIN-614 — Deploy de la landing de Dinamic Systems (dist/) a Hostinger por SSH + rsync.
+#
+# Reglas de Nasser (09/12/2026):
+#   - No se borra NADA en el servidor: sin --delete, sin limpieza.
+#   - Solo se suben las rutas de deploy/hostinger-rsync-paths.txt.
+#   - a/, .vite/ y .htaccess quedan afuera.
+#   - Antes de subir se respaldan solo los archivos que se van a sobrescribir,
+#     fuera de public_html (últimos 5).
+#   - Todo corre en DRY-RUN salvo que se habilite live explícitamente:
+#       * push a main            -> live solo si la variable de repo DEPLOY_LIVE == 'true'
+#       * workflow_dispatch      -> live solo si el input dry_run == false
+name: Deploy Hostinger (landing Systems)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit, tag o rama a desplegar (rollback = commit anterior). Vacío = main."
+        required: false
+        default: ""
+        type: string
+      dry_run:
+        description: "Solo simular (no escribe nada en el servidor)"
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: deploy-landing-systems
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Build de producción (mismos valores que ci.yml).
+  VITE_API_BASE_URL: https://api-landing.dinamiceducation.com
+  VITE_MEASUREMENT_CONSENT_POLICY: advanced
+
+jobs:
+  validate:
+    name: Build + validate
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.rev.outputs.sha }}
+      short_sha: ${{ steps.rev.outputs.short_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - name: Resolver commit a desplegar
+        id: rev
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "short_sha=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Commit a desplegar: $(git rev-parse HEAD)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build:validated
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ssg-smoke
+      - name: Verificar exclusiones del build
+        run: |
+          test ! -e dist/a/index.html
+          echo "Rutas de primer nivel en dist:"; ls -A dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ steps.rev.outputs.sha }}
+          path: |
+            dist/
+            deploy/hostinger-rsync-paths.txt
+            scripts/deploy/hostinger-rsync.sh
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    name: Deploy (dry-run por defecto)
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-${{ needs.validate.outputs.sha }}
+          path: .
+      - name: Definir modo (dry-run / live)
+        id: mode
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          DEPLOY_LIVE: ${{ vars.DEPLOY_LIVE }}
+        run: |
+          dry_run=true
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            [ "$INPUT_DRY_RUN" = "false" ] && dry_run=false
+          elif [ "$EVENT_NAME" = "push" ] && [ "$DEPLOY_LIVE" = "true" ]; then
+            dry_run=false
+          fi
+          echo "dry_run=$dry_run" >> "$GITHUB_OUTPUT"
+          if [ "$dry_run" = "true" ]; then
+            echo "Modo: DRY-RUN (no se escribe nada en el servidor)"
+          else
+            echo "Modo: LIVE"
+          fi
+      - name: Verificar que rsync está disponible
+        run: rsync --version | head -n 1
+      - name: Sync (dry-run o live) sin --delete
+        env:
+          DRY_RUN: ${{ steps.mode.outputs.dry_run }}
+          DEPLOY_SHA: ${{ needs.validate.outputs.short_sha }}
+          DEPLOY_TRANSPORT: ssh
+          HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          HOSTINGER_SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+          HOSTINGER_TARGET_DIR: ${{ secrets.HOSTINGER_TARGET_DIR }}
+          HOSTINGER_BACKUP_DIR: ${{ secrets.HOSTINGER_BACKUP_DIR }}
+        run: bash scripts/deploy/hostinger-rsync.sh
+      - name: Smoke post-deploy
+        if: steps.mode.outputs.dry_run == 'false'
+        run: |
+          for url in https://dinamicsystems.com/ https://dinamicsystems.com/servicios/; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url")
+            echo "$url -> $code"
+            [ "$code" = "200" ] || { echo "::error::Smoke falló en $url ($code)"; exit 1; }
+          done
