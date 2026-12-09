@@ -700,7 +700,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Equipos de inventario en depósitos grandes',
       description:
-        'Cómo se dimensionan y coordinan los equipos de inventario en depósitos grandes: zonas, supervisión, especialización y control del conteo.',
+        'Cómo se dimensionan y coordinan los equipos de inventario en depósitos grandes: zonas, supervisión, especialización y avance.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -732,7 +732,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Inventario adaptado a cliente o proveedor',
       description:
-        'Cómo adaptar un inventario a las reglas del cliente o proveedor: formatos de entrega, unidades de conteo, etiquetas y restricciones de planta.',
+        'Cómo se adapta un inventario a cada operación: formatos, etiquetas, ubicaciones, códigos, layouts y restricciones del cliente.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -748,7 +748,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Control de stock en movimiento durante el inventario',
       description:
-        'Cómo registrar y conciliar ingresos, egresos y transferencias durante un inventario para evitar omisiones y dobles conteos.',
+        'Cómo controlar ingresos, egresos, picking, reposición y transferencias mientras se hace el inventario, sin perder exactitud.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -764,7 +764,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Trazabilidad entre conteo y reconteo',
       description:
-        'Qué datos conservar del conteo inicial y del reconteo para rastrear cada diferencia: ubicación, operador, cantidades, motivo y resolución.',
+        'Cómo registrar primer conteo, motivo, reconteo y resolución para que cada diferencia de inventario quede trazable.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -780,7 +780,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Tecnología e innovación en inventarios físicos | Dinamic Systems',
       description:
-        'Tecnologías para inventarios físicos: captura digital, identificación, visión artificial, drones y móvil offline. Conocé sus usos y límites.',
+        'Tecnología aplicada a inventarios físicos: captura digital, visión, OCR, drones, IA, etiquetas y móvil offline, y cuándo conviene cada una.',
       ogType: 'website',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -834,7 +834,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Drones en inventarios: integración técnica y límites',
       description:
-        'Cómo se integran los drones al inventario físico: captura de imágenes en altura, lectura de etiquetas, validación y reconteo de excepciones.',
+        'Cómo se integra un dron a un inventario físico en depósitos: captura en altura, lectura de etiquetas, validación y límites en interiores.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -866,7 +866,7 @@ export const publishedRoutes = [
     seo: {
       title: 'OCR en inventarios físicos',
       description:
-        'Cómo se usa el OCR para leer etiquetas en inventarios físicos, qué afecta la lectura y cuándo conviene revisar el dato o recontar.',
+        'Qué es el OCR en un inventario, qué puede leer, cuándo falla y cómo se valida la lectura durante un conteo físico.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -898,7 +898,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Tecnología móvil y captura offline en inventarios',
       description:
-        'Cómo registrar conteos con un móvil sin conexión, sincronizar las capturas cuando vuelve la red y validarlas antes de cerrar el inventario.',
+        'Cómo capturar un inventario sin conectividad: almacenamiento local, sincronización posterior y controles para no perder datos.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -930,7 +930,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Metodología de un inventario físico',
       description:
-        'Metodología de un inventario físico, paso a paso: alcance, zonas, captura, validación, reconteo, conciliación de diferencias y entregables.',
+        'Metodología de inventario físico de Dinamic Systems: preparación, alcance, zonas, captura, validación, reconteo, diferencias y entregables.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
