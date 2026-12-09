@@ -28,6 +28,8 @@ jobs:
       - run: npm run test:ssg-smoke
       - run: npm run server:build
       - run: npm run test:server
+      - name: Deploy Hostinger — parseo itemizado rsync
+        run: bash scripts/deploy/test-hostinger-rsync-itemize.sh
 
   security-audit:
     runs-on: ubuntu-latest
