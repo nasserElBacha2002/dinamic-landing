@@ -4,7 +4,7 @@ import type { FaqItem, FaqPageContent } from '@/content/types';
  * Inventory FAQ — visible HTML answers. FAQPage JSON-LD must mirror this list exactly.
  * Do not add promotional or unverified claims.
  */
-const inventoryFaqItems: FaqItem[] = [
+export const inventoryFaqItems: FaqItem[] = [
   {
     question: '¿Dinamic Systems realiza inventarios en depósitos?',
     answer:

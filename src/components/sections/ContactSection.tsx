@@ -68,7 +68,16 @@ function resolvePageType(pathname: string): string {
   return segment || 'interior';
 }
 
-export function ContactSection() {
+type ContactSectionProps = {
+  /** Oculta la dirección de oficinas (p. ej. landings GEO sin referencia a CABA). */
+  showOfficeAddress?: boolean;
+  localityPlaceholder?: string;
+};
+
+export function ContactSection({
+  showOfficeAddress = true,
+  localityPlaceholder = 'Ej.: CABA, Córdoba, Rosario',
+}: ContactSectionProps = {}) {
   const formStartedRef = useRef(false);
   const submitInFlightRef = useRef(false);
   const location = useLocation();
@@ -253,22 +262,24 @@ export function ContactSection() {
                   </Box>
                 </Group>
 
-                <Group align="flex-start" gap="md" wrap="nowrap">
-                  <ThemeIcon size={56} radius="lg" variant="light" color="gray">
-                    <IconMapPin stroke={1.25} />
-                  </ThemeIcon>
-                  <Box>
-                    <Text tt="uppercase" fz={10} fw={800} c="dimmed" style={{ letterSpacing: '0.18em' }}>
-                      Oficinas centrales
-                    </Text>
-                    <Text fw={800} fz="lg" c="gray.9">
-                      Av. Rivadavia 4975 – CABA
-                    </Text>
-                    <Text mt="xs" c="dimmed" fw={600}>
-                      Alejandro El Bacha
-                    </Text>
-                  </Box>
-                </Group>
+                {showOfficeAddress ? (
+                  <Group align="flex-start" gap="md" wrap="nowrap">
+                    <ThemeIcon size={56} radius="lg" variant="light" color="gray">
+                      <IconMapPin stroke={1.25} />
+                    </ThemeIcon>
+                    <Box>
+                      <Text tt="uppercase" fz={10} fw={800} c="dimmed" style={{ letterSpacing: '0.18em' }}>
+                        Oficinas centrales
+                      </Text>
+                      <Text fw={800} fz="lg" c="gray.9">
+                        Av. Rivadavia 4975 – CABA
+                      </Text>
+                      <Text mt="xs" c="dimmed" fw={600}>
+                        Alejandro El Bacha
+                      </Text>
+                    </Box>
+                  </Group>
+                ) : null}
               </Stack>
 
               <Paper
@@ -387,7 +398,7 @@ export function ContactSection() {
                     <Grid.Col span={{ base: 12, md: 6 }}>
                       <TextInput
                         label="Localidad o provincia"
-                        placeholder="Ej.: CABA, Córdoba, Rosario"
+                        placeholder={localityPlaceholder}
                         description="Opcional"
                         autoComplete="address-level1"
                         error={errors.locality?.message}

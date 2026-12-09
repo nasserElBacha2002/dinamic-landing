@@ -108,9 +108,9 @@ export const publishedRoutes = [
     pageType: 'service',
     breadcrumbLabels: ['Servicios', 'Inventarios físicos'],
     seo: {
-      title: 'Inventarios físicos para empresas | Dinamic Systems',
+      title: 'Servicio de inventarios físicos | Dinamic Systems',
       description:
-        'Dinamic Systems realiza inventarios físicos para depósitos, centros de distribución y retail: conteo por ubicación, reconteos, trazabilidad y resultados auditables.',
+        'Servicio de inventario y toma de inventario físico para empresas: conteo por ubicación, reconteos e informe. Pedí tu presupuesto.',
       ogType: 'website',
       robots: 'index, follow',
       ogImage: defaultOgImage,
