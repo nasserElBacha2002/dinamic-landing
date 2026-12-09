@@ -39,10 +39,21 @@ test.describe('SSG multipage smoke', () => {
     });
   });
 
-  test('home hydrates, anchors and form', async ({ page }) => {
+  test('home hydrates, anchors and form', async ({ page, request }) => {
     const { pageErrors, consoleErrors } = await collectErrors(page);
+    const homeHtml = await (await request.get('/')).text();
+    expect(homeHtml).toContain('supermercados');
+    expect(homeHtml).toContain('Carrefour');
+    expect(homeHtml).toContain('Farmacity');
+    expect(homeHtml).toContain('id="clientes-nombres"');
+    expect(homeHtml).not.toMatch(/sameAs/i);
+
     await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.locator('h1')).toHaveCount(1);
+    const clientes = page.locator('#clientes');
+    await expect(clientes.getByText(/supermercados/)).toBeVisible();
+    await expect(page.locator('#clientes-nombres')).toContainText('Carrefour');
+    await expect(page.locator('#clientes-nombres')).toContainText('Farmacity');
     const servicesIntro =
       /Adaptamos la metodología al tipo de operación, volumen, ubicaciones y necesidad de control de cada empresa/;
     await expect(page.locator('#servicios').getByText(servicesIntro)).toHaveCount(1);
