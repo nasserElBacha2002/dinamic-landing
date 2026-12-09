@@ -64,6 +64,7 @@ function distPathForLoc(loc: string): string {
 
 async function main(): Promise<void> {
   for (const [routeId, content] of Object.entries(interiorContentByRouteId)) {
+    if (content.kind === 'faq') continue;
     for (const link of content.relatedLinks) {
       addEdge(routeId, link.to);
     }

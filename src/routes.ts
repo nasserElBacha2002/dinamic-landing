@@ -3,7 +3,7 @@ import { absoluteUrl, defaultOgImage, SITE_ORIGIN } from '@/seo/site';
 
 export { absoluteUrl, SITE_ORIGIN };
 
-export type PageType = 'home' | 'service' | 'industry' | 'resource' | 'case-study' | 'hub';
+export type PageType = 'home' | 'service' | 'industry' | 'resource' | 'case-study' | 'hub' | 'faq';
 
 export type ContentGroup =
   | 'servicios'
@@ -62,6 +62,22 @@ export const publishedRoutes = [
       ogImage: defaultOgImage,
     },
     navigation: { label: 'Inicio', showInHeader: true },
+  },
+  {
+    id: 'inventory-faq',
+    path: '/preguntas-frecuentes',
+    loc: '/preguntas-frecuentes/',
+    pageType: 'faq',
+    breadcrumbLabels: ['Recursos', 'Preguntas frecuentes'],
+    seo: {
+      title: 'Preguntas frecuentes sobre inventarios físicos | Dinamic Systems',
+      description:
+        'Respuestas de Dinamic Systems sobre inventarios físicos para depósitos, retail y logística, desde la preparación del conteo hasta la entrega de resultados.',
+      ogType: 'website',
+      robots: 'index, follow',
+      ogImage: defaultOgImage,
+    },
+    navigation: { label: 'Preguntas frecuentes', group: 'recursos', showInFooter: true },
   },
   {
     id: 'hub-servicios',

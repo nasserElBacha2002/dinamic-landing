@@ -5,7 +5,6 @@ import type { FaqItem } from '@/content/types';
 export const WEBSITE_ID = `${SITE_ORIGIN}/#website`;
 export const WEBPAGE_ID = `${SITE_ORIGIN}/#webpage`;
 export const HOME_SERVICE_ID = `${SITE_ORIGIN}/#service`;
-export const FAQ_ID = `${SITE_ORIGIN}/#faq`;
 
 export type BreadcrumbCrumb = {
   name: string;
@@ -73,7 +72,7 @@ export function buildWebPageJsonLd(input: {
   };
 }
 
-export function buildFaqPageJsonLd(items: FaqItem[], id: string = FAQ_ID): Record<string, unknown> {
+export function buildFaqPageJsonLd(items: FaqItem[], id: string): Record<string, unknown> {
   return {
     '@type': 'FAQPage',
     '@id': id,
