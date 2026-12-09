@@ -421,7 +421,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Inventario interno vs. inventario tercerizado',
       description:
-        'Comparación neutral entre hacer el inventario con el equipo interno o contratar un tercero: sesgo, costo, escala y criterios de decisión.',
+        'Inventario con equipo propio o tercerizado: cómo comparar sesgo, costo real, escala y control para decidir qué conviene en tu operación.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -440,7 +440,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Cómo elegir una empresa de inventarios físicos',
       description:
-        'Criterios para elegir un proveedor de inventarios: método, trazabilidad, reconteo, cobertura, reportes y referencias. Sin ranking ni superlativos.',
+        'Criterios para elegir un proveedor de inventarios físicos: método, trazabilidad, reconteo, cobertura, reportes y referencias que conviene pedir.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -497,7 +497,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Inventarios físicos sin detener la operación',
       description:
-        'Cuándo se puede inventariar con la operación activa: zonas, ventanas, control de movimientos, congelamiento lógico y riesgo de doble conteo. Sin promesas universales.',
+        'Cuándo se puede inventariar con la operación activa: zonas, ventanas horarias, control de movimientos y cómo evitar el doble conteo.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -516,7 +516,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Cómo reducir diferencias de stock',
       description:
-        'Prevención de diferencias de stock: ubicación, recepción, despacho, unidades, cíclicos, reconteos y análisis de causas. Distinto del diagnóstico de por qué no coincide.',
+        'Cómo prevenir diferencias de stock: ubicación, recepción, despacho, unidades de medida, conteos cíclicos, reconteos y análisis de causas.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -535,7 +535,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Inventario manual vs. inventario con tecnología',
       description:
-        'Comparación de medios de captura: papel, planilla, lector, móvil, QR y visión. El proceso y el control siguen siendo necesarios; la tecnología no es mágica.',
+        'Papel, planilla, lector, móvil, QR o visión: cómo elegir el medio de captura del inventario y qué controles siguen siendo necesarios.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -554,7 +554,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Checklist de un inventario físico',
       description:
-        'Lista de control operativa: antes, durante y después del inventario. Alcance, zonas, movimientos, reconteos y cierre. No sustituye planificación ni preparar el depósito.',
+        'Checklist de inventario físico: qué revisar antes, durante y después del conteo (alcance, zonas, movimientos, reconteos y cierre).',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -570,7 +570,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Cómo calcular el personal de un inventario físico',
       description:
-        'Cómo estimar la dotación de un inventario: posiciones, densidad, layout, ventana y reconteo. Fórmula conceptual sin ratios universales ni cifras de productividad.',
+        'Cómo estimar cuánta gente necesita un inventario: posiciones, densidad, layout, ventana horaria y reconteos, paso a paso.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -608,7 +608,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Reconteos inteligentes en un inventario físico',
       description:
-        'Cuándo recontear una diferencia, por qué no recontear todo y cómo priorizar con trazabilidad. Sin umbrales universales.',
+        'Cuándo recontar una diferencia de inventario, por qué no recontar todo y cómo priorizar los reconteos con trazabilidad.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -646,7 +646,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Comunicación con el cliente durante un inventario',
       description:
-        'Comunicación operativa de un inventario: responsables, incidencias, diferencias, avances, cierre y entregables. Sin tono corporativo vacío.',
+        'Cómo se comunica un inventario físico: responsables, incidencias, diferencias, avances, cierre y entregables para el cliente.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -684,7 +684,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Planificación de un inventario físico',
       description:
-        'Cómo se diseña un inventario: alcance, zonas, calendario, personal, layout, stock en movimiento y responsables. Distinto de preparar el depósito.',
+        'Cómo planificar un inventario físico: alcance, zonas, calendario, personal, layout, stock en movimiento y responsables.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -700,7 +700,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Equipos de inventario en depósitos grandes',
       description:
-        'Cómo se dimensionan y coordinan equipos de inventario en predios grandes: zonas, supervisión y especialización. Sin ratios universales.',
+        'Cómo se dimensionan y coordinan los equipos de inventario en depósitos grandes: zonas, supervisión, especialización y avance.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -732,7 +732,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Inventario adaptado a cliente o proveedor',
       description:
-        'Adaptación operativa de un inventario: formatos, etiquetas, ubicaciones, códigos, layouts y restricciones. Sin discurso genérico de flexibilidad.',
+        'Cómo se adapta un inventario a cada operación: formatos, etiquetas, ubicaciones, códigos, layouts y restricciones del cliente.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -748,7 +748,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Control de stock en movimiento durante el inventario',
       description:
-        'Cómo controlar ingresos, egresos, picking, reposición y transferencias mientras se cuenta. Distinto de decidir si se puede inventariar sin detener la operación.',
+        'Cómo controlar ingresos, egresos, picking, reposición y transferencias mientras se hace el inventario, sin perder exactitud.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -764,7 +764,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Trazabilidad entre conteo y reconteo',
       description:
-        'Cómo conservar las dos versiones del dato: primer conteo, motivo, segundo conteo y resolución. Distinto de cuándo recontear y de un resultado auditable.',
+        'Cómo registrar primer conteo, motivo, reconteo y resolución para que cada diferencia de inventario quede trazable.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -780,7 +780,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Tecnología e innovación en inventarios físicos | Dinamic Systems',
       description:
-        'Tecnología aplicada a inventarios: captura digital, visión, OCR, drones, IA, etiquetas, móvil offline y el sentido real de tiempo real. Con límites explícitos.',
+        'Tecnología aplicada a inventarios físicos: captura digital, visión, OCR, drones, IA, etiquetas y móvil offline, y cuándo conviene cada una.',
       ogType: 'website',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -834,7 +834,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Drones en inventarios: integración técnica y límites',
       description:
-        'Cómo se integra un dron al inventario: visión, validación y límites de interiores. Distinto del servicio comercial y de la guía de funcionamiento.',
+        'Cómo se integra un dron a un inventario físico en depósitos: captura en altura, lectura de etiquetas, validación y límites en interiores.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -866,7 +866,7 @@ export const publishedRoutes = [
     seo: {
       title: 'OCR en inventarios físicos',
       description:
-        'Qué es OCR en un inventario, qué puede leer y cuándo falla. No es IA, no es visión completa y no es un inventario automático. Sin porcentajes de precisión.',
+        'Qué es el OCR en un inventario, qué puede leer, cuándo falla y cómo se valida la lectura durante un conteo físico.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -898,7 +898,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Tecnología móvil y captura offline en inventarios',
       description:
-        'Captura de inventario sin conectividad: almacén local, sincronización posterior y límites. Sin garantías de que ningún dato se pierda.',
+        'Cómo capturar un inventario sin conectividad: almacenamiento local, sincronización posterior y controles para no perder datos.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
@@ -930,7 +930,7 @@ export const publishedRoutes = [
     seo: {
       title: 'Metodología de un inventario físico',
       description:
-        'Ciclo metodológico de un inventario: preparación, alcance, zonas, captura, validación, reconteo, diferencias, trazabilidad y entregables. Sin certificación ni patente.',
+        'Metodología de inventario físico de Dinamic Systems: preparación, alcance, zonas, captura, validación, reconteo, diferencias y entregables.',
       ogType: 'article',
       robots: 'index, follow',
       ogImage: defaultOgImage,
