@@ -30,6 +30,10 @@ jobs:
       - run: npm run test:server
       - name: Deploy Hostinger — parseo itemizado rsync
         run: bash scripts/deploy/test-hostinger-rsync-itemize.sh
+      - name: Deploy Hostinger — cobertura del artifact
+        run: |
+          bash scripts/deploy/verify-hostinger-deploy-artifact-paths.sh
+          bash scripts/deploy/test-hostinger-deploy-artifact-paths.sh
 
   security-audit:
     runs-on: ubuntu-latest
