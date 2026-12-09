@@ -17,6 +17,7 @@ import { interiorContentByRouteId } from '@/content/registry';
 import { HubPageTemplate } from '@/pages/templates/HubPageTemplate';
 import { IndustryPageTemplate } from '@/pages/templates/IndustryPageTemplate';
 import { ResourcePageTemplate } from '@/pages/templates/ResourcePageTemplate';
+import { InventariosFisicosPageTemplate } from '@/pages/templates/InventariosFisicosPageTemplate';
 import { ServicePageTemplate } from '@/pages/templates/ServicePageTemplate';
 import type { ComponentType } from 'react';
 import type { HubPageContent, IndustryPageContent, ResourcePageContent, ServicePageContent } from '@/content/types';
@@ -61,7 +62,12 @@ export function RecursosHubPage() {
 }
 
 export function InventariosFisicosPage() {
-  return <ServicePageTemplate route={requireRoute('service-inventarios-fisicos')} content={inventariosFisicosContent} />;
+  return (
+    <InventariosFisicosPageTemplate
+      route={requireRoute('service-inventarios-fisicos')}
+      content={inventariosFisicosContent}
+    />
+  );
 }
 
 export function InventariosConDronesPage() {

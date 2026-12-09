@@ -1,13 +1,18 @@
-import { Box, Container, Text, rem } from '@mantine/core';
+import { Box, Container, Group, Text, rem } from '@mantine/core';
+import { BrandButton } from '@/components/ui/BrandButton';
 import { appHeaderHeightPx, contentMaxWidth } from '@/theme/theme';
 
 type InteriorHeroProps = {
   eyebrow?: string;
   title: string;
   summary: string;
+  primaryCta?: {
+    label: string;
+    href: string;
+  };
 };
 
-export function InteriorHero({ eyebrow, title, summary }: InteriorHeroProps) {
+export function InteriorHero({ eyebrow, title, summary, primaryCta }: InteriorHeroProps) {
   return (
     <Box
       component="header"
@@ -38,6 +43,13 @@ export function InteriorHero({ eyebrow, title, summary }: InteriorHeroProps) {
         <Text mt="lg" fz={{ base: 'md', md: 'lg' }} c="dimmed" fw={500} lh={1.7} maw={rem(720)}>
           {summary}
         </Text>
+        {primaryCta ? (
+          <Group mt="xl">
+            <BrandButton component="a" href={primaryCta.href} size="lg" className="ds-header-cta">
+              {primaryCta.label}
+            </BrandButton>
+          </Group>
+        ) : null}
       </Container>
     </Box>
   );
