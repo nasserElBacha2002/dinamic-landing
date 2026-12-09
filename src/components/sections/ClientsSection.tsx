@@ -1,8 +1,8 @@
-import { Box, Container, SimpleGrid } from '@mantine/core';
+import { Box, Container, SimpleGrid, Text, rem } from '@mantine/core';
 import { MotionFadeIn } from '@/components/animations/MotionFadeIn';
 import { MotionStagger } from '@/components/animations/MotionStagger';
 import { motionDuration } from '@/components/animations/variants';
-import { clients } from '@/data/clients';
+import { CLIENTS_HOME_CITABLE_TEXT, CLIENTS_HOME_SUBTITLE, clients } from '@/data/clients';
 import { LogoCard } from '@/components/ui/LogoCard';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { contentMaxWidth } from '@/theme/theme';
@@ -15,7 +15,7 @@ export function ClientsSection() {
           <SectionHeader
             align="center"
             title="Empresas que confían en nosotros"
-            subtitle="Empresas de retail, logística, distribución, indumentaria, farmacias y consumo masivo que trabajan con Dinamic Systems en inventarios físicos."
+            subtitle={CLIENTS_HOME_SUBTITLE}
           />
         </MotionFadeIn>
 
@@ -26,6 +26,21 @@ export function ClientsSection() {
             ))}
           </MotionStagger>
         </SimpleGrid>
+
+        <Text
+          id="clientes-nombres"
+          component="p"
+          mt={{ base: 'xl', md: '2rem' }}
+          fz="md"
+          fw={500}
+          c="gray.8"
+          maw={rem(900)}
+          mx="auto"
+          ta="center"
+          lh={1.6}
+        >
+          {CLIENTS_HOME_CITABLE_TEXT}
+        </Text>
       </Container>
     </Box>
   );

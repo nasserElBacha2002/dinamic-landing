@@ -27,7 +27,7 @@ export function LogoCard({ client }: LogoCardProps) {
       {!broken ? (
         <Image
           src={client.logo}
-          alt={`Logo ${client.name}`}
+          alt={client.name}
           fit="contain"
           mah={48}
           maw="90%"

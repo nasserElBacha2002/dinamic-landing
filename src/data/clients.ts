@@ -35,3 +35,48 @@ export const clients: Client[] = [
   { name: 'Penguin', logo: logoPenguin, category: 'Indumentaria', logoFile: 'penguin.png' },
   { name: 'Cacharel', logo: logoCacharel, category: 'Indumentaria', logoFile: 'cacharel.png' },
 ];
+
+export const CLIENTS_HOME_SUBTITLE =
+  'Empresas de retail, supermercados, logística, distribución, indumentaria, farmacias y consumo masivo que trabajan con Dinamic Systems en inventarios físicos.';
+
+/** GEO-citable order on home #clientes (featured first, then remaining logo clients). */
+const CLIENTS_CITABLE_ORDER = [
+  'Carrefour',
+  'Farmacity',
+  'Avenida.com',
+  'CDEB SA Express',
+  'Cacharel',
+  'Cebra',
+  'Cencosud',
+  'DT Logística',
+  'Farmashop',
+  'Fiore',
+  'Lacoste',
+  'Melar',
+  'Penguin',
+  'SBG',
+  'Tea & Deportea',
+] as const;
+
+function formatSpanishList(items: readonly string[]): string {
+  if (items.length === 0) return '';
+  if (items.length === 1) return items[0]!;
+  if (items.length === 2) return `${items[0]} y ${items[1]}`;
+  return `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
+}
+
+(function assertClientsCitableInvariant() {
+  const logoNames = new Set(clients.map((c) => c.name));
+  if (CLIENTS_CITABLE_ORDER.length !== clients.length) {
+    throw new Error('CLIENTS_CITABLE_ORDER must list every client in clients.ts exactly once');
+  }
+  for (const name of CLIENTS_CITABLE_ORDER) {
+    if (!logoNames.has(name)) {
+      throw new Error(`CLIENTS_CITABLE_ORDER references unknown client: ${name}`);
+    }
+  }
+})();
+
+export const CLIENTS_HOME_CITABLE_TEXT = `Entre los clientes de Dinamic Systems en inventarios físicos destacan Carrefour y Farmacity, junto con ${formatSpanishList(
+  CLIENTS_CITABLE_ORDER.slice(2),
+)}.`;
