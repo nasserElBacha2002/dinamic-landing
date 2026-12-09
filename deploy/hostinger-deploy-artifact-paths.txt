@@ -1,0 +1,5 @@
+# Rutas incluidas en el artifact dist-<sha> del workflow deploy-hostinger (job validate).
+# Deben aparecer tal cual bajo path: | en upload-artifact.
+dist/
+deploy/hostinger-rsync-paths.txt
+scripts/deploy/

@@ -69,13 +69,15 @@ jobs:
         run: |
           test ! -e dist/a/index.html
           echo "Rutas de primer nivel en dist:"; ls -A dist
+      - name: Verificar paths del artifact deploy Hostinger
+        run: bash scripts/deploy/verify-hostinger-deploy-artifact-paths.sh
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ steps.rev.outputs.sha }}
           path: |
             dist/
             deploy/hostinger-rsync-paths.txt
-            scripts/deploy/hostinger-rsync.sh
+            scripts/deploy/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
