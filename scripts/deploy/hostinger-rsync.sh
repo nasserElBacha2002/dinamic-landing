@@ -28,6 +28,10 @@ KEEP_BACKUPS=5
 
 die() { echo "::error::$*" >&2; exit 1; }
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=hostinger-rsync-itemize.sh
+source "$SCRIPT_DIR/hostinger-rsync-itemize.sh"
+
 [ -d "$DIST_DIR" ] || die "No existe DIST_DIR=$DIST_DIR"
 [ -f "$PATHS_FILE" ] || die "No existe PATHS_FILE=$PATHS_FILE"
 
@@ -113,15 +117,15 @@ echo "== Dry-run: cambios que haría el deploy en $TARGET (nada se escribe) =="
 ITEMIZED="$(mktemp)"
 run_rsync -n "${RSYNC_OPTS[@]}" "$DIST_DIR/" "$DEST" | tee "$ITEMIZED"
 
-if grep -q '^\*deleting' "$ITEMIZED"; then
+if hostinger_rsync_itemized_has_deletes "$ITEMIZED"; then
   die "El dry-run muestra borrados. Abortado: el deploy no debe borrar nada."
 fi
 
 # Archivos que se van a SOBRESCRIBIR = archivos transferidos que ya existen en destino
-# (los nuevos tienen '+++++++++' en las columnas de atributos).
+# (los nuevos tienen '+++++++++' en las columnas de atributos; ver <f vs >f según transporte).
 OVERWRITE_LIST="$(mktemp)"
-awk '/^>f/ && substr($1, 3, 9) != "+++++++++" { sub(/^[^ ]+ /, ""); print }' "$ITEMIZED" > "$OVERWRITE_LIST"
-NEW_COUNT="$(awk '/^>f/ && substr($1, 3, 9) == "+++++++++"' "$ITEMIZED" | wc -l | tr -d ' ')"
+hostinger_rsync_overwrite_paths "$ITEMIZED" > "$OVERWRITE_LIST"
+NEW_COUNT="$(hostinger_rsync_count_new_files "$ITEMIZED")"
 OVER_COUNT="$(wc -l < "$OVERWRITE_LIST" | tr -d ' ')"
 echo
 echo "Archivos nuevos: $NEW_COUNT | Archivos a sobrescribir: $OVER_COUNT"
