@@ -14,6 +14,10 @@ export function pushGa4PageView(pagePath: string, pageTitle: string, pageLocatio
   if (!isGa4Enabled() || !shouldEmitCommercialMeasurementEvents()) return;
   if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
   try {
+    // gtag incluye `dt` desde `document.title` en los hits collect; alinear antes del evento SPA.
+    if (document.title !== pageTitle) {
+      document.title = pageTitle;
+    }
     window.gtag('event', 'page_view', {
       page_path: pagePath,
       page_title: pageTitle,
