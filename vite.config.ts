@@ -28,6 +28,16 @@ export default defineConfig(({ mode }) => ({
         return injectGtmIntoHtml(html, containerId, mode);
       },
     },
+    {
+      name: 'ds-modulepreload-entry',
+      enforce: 'post',
+      transformIndexHtml(html) {
+        const match = html.match(/<script type="module" crossorigin src="(\/assets\/[^"]+\.js)"><\/script>/);
+        if (!match || html.includes('rel="modulepreload"')) return html;
+        const tag = `    <link rel="modulepreload" crossorigin href="${match[1]}">\n`;
+        return html.replace(match[0], `${tag}${match[0]}`);
+      },
+    },
   ],
   // Multipage SSG: do not fall back unknown URLs to dist/index.html (would mismatch 404.html).
   appType: 'mpa',

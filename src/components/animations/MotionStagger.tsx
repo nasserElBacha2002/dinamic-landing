@@ -1,9 +1,9 @@
-import { Children, isValidElement, type CSSProperties, type ReactNode } from 'react';
-import { motion, type HTMLMotionProps } from 'framer-motion';
+import { Children, isValidElement, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { motionDuration, motionEaseOut } from '@/components/animations/variants';
 import { usePrefersReducedMotion } from '@/components/animations/usePrefersReducedMotion';
+import { useMotionModule } from '@/lib/motion/useMotionModule';
 
-export type MotionStaggerProps = Omit<HTMLMotionProps<'div'>, 'children' | 'initial' | 'whileInView'> & {
+export type MotionStaggerProps = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
   /** Delay between each child in seconds */
   staggerDelay?: number;
@@ -23,30 +23,42 @@ export function MotionStagger({
   baseDelay = 0,
   className,
   style,
-  ...rest
 }: MotionStaggerProps) {
   const reduced = usePrefersReducedMotion();
+  const motionMod = useMotionModule();
   const step = reduced ? 0.02 : staggerDelay;
 
+  if (!motionMod) {
+    return Children.map(children, (child, index) => {
+      const key = isValidElement(child) && child.key != null ? child.key : `stagger-${index}`;
+      return (
+        <div key={key} className={className} style={style}>
+          {child}
+        </div>
+      );
+    }) as unknown as ReactNode;
+  }
+
+  const MotionDiv = motionMod.motion.div;
+
   return Children.map(children, (child, index) => {
-        const key = isValidElement(child) && child.key != null ? child.key : `stagger-${index}`;
-        return (
-          <motion.div
-            key={key}
-            className={className}
-            style={style}
-            initial={reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.12 }}
-            transition={{
-              duration: reduced ? 0.15 : motionDuration.base,
-              delay: baseDelay + index * step,
-              ease: motionEaseOut,
-            }}
-            {...rest}
-          >
-            {child}
-          </motion.div>
-        );
-      }) as unknown as import('react').ReactNode;
+    const key = isValidElement(child) && child.key != null ? child.key : `stagger-${index}`;
+    return (
+      <MotionDiv
+        key={key}
+        className={className}
+        style={style}
+        initial={reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.12 }}
+        transition={{
+          duration: reduced ? 0.15 : motionDuration.base,
+          delay: baseDelay + index * step,
+          ease: motionEaseOut,
+        }}
+      >
+        {child}
+      </MotionDiv>
+    );
+  }) as unknown as ReactNode;
 }

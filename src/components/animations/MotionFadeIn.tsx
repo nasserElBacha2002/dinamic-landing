@@ -1,11 +1,11 @@
-import type { CSSProperties, ReactNode } from 'react';
-import { motion, type HTMLMotionProps } from 'framer-motion';
+import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { motionDuration, motionEaseOut } from '@/components/animations/variants';
 import { usePrefersReducedMotion } from '@/components/animations/usePrefersReducedMotion';
+import { useMotionModule } from '@/lib/motion/useMotionModule';
 
 const OFFSET = 22;
 
-export type MotionFadeInProps = Omit<HTMLMotionProps<'div'>, 'initial' | 'animate' | 'whileInView' | 'transition'> & {
+export type MotionFadeInProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   children: ReactNode;
   /** Extra delay in seconds */
   delay?: number;
@@ -50,55 +50,43 @@ export function MotionFadeIn({
   style,
   trigger = 'view',
   visibleOnFirstPaint = false,
-  ...rest
 }: MotionFadeInProps) {
   const reduced = usePrefersReducedMotion();
+  const motionMod = useMotionModule();
   const d = reduced ? Math.min(duration, 0.22) : duration;
   const transition = { duration: d, delay: reduced ? 0 : delay, ease: motionEaseOut };
 
   const hidden = hiddenFor(direction, reduced);
   const visible = visibleFor(reduced);
 
-  if (visibleOnFirstPaint) {
-    const { onDrag, onDragStart, onDragEnd, onAnimationStart, layout, ...htmlRest } = rest;
-    void onDrag;
-    void onDragStart;
-    void onDragEnd;
-    void onAnimationStart;
-    void layout;
+  if (visibleOnFirstPaint || !motionMod) {
     return (
-      <div className={className} style={style} {...htmlRest}>
+      <div className={className} style={style}>
         {children}
       </div>
     );
   }
 
+  const MotionDiv = motionMod.motion.div;
+
   if (trigger === 'mount') {
     return (
-      <motion.div
-        className={className}
-        style={style}
-        initial={hidden}
-        animate={visible}
-        transition={transition}
-        {...rest}
-      >
+      <MotionDiv className={className} style={style} initial={hidden} animate={visible} transition={transition}>
         {children}
-      </motion.div>
+      </MotionDiv>
     );
   }
 
   return (
-    <motion.div
+    <MotionDiv
       className={className}
       style={style}
       initial={hidden}
       whileInView={visible}
       viewport={{ once: true, amount: 0.2 }}
       transition={transition}
-      {...rest}
     >
       {children}
-    </motion.div>
+    </MotionDiv>
   );
 }

@@ -5,17 +5,17 @@ import {
   IconRefresh,
   IconReportAnalytics,
 } from '@tabler/icons-react';
-import { motion } from 'framer-motion';
 import heroImage from '@/assets/images/hero.webp';
 import heroImage400 from '@/assets/images/hero-400.webp';
 import heroImage640 from '@/assets/images/hero-640.webp';
 import heroImage960 from '@/assets/images/hero-960.webp';
-import { motionDuration, motionEaseOut } from '@/components/animations/variants';
 import { usePrefersReducedMotion } from '@/components/animations/usePrefersReducedMotion';
 import { BrandButton } from '@/components/ui/BrandButton';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { wideMaxWidth, appHeaderHeightPx } from '@/theme/theme';
 import heroClasses from '@/components/sections/HeroSection.module.css';
+import { useMotionModule } from '@/lib/motion/useMotionModule';
+import { motionEaseOut } from '@/components/animations/variants';
 
 const metrics = [
   { title: 'Control por ubicación', icon: IconMapPin, accent: 'brand' as const },
@@ -26,6 +26,21 @@ const metrics = [
 
 export function HeroSection() {
   const reduced = usePrefersReducedMotion();
+  const motionMod = useMotionModule();
+
+  const heroImageShell = (
+    <img
+      src={heroImage960}
+      srcSet={`${heroImage400} 400w, ${heroImage640} 640w, ${heroImage960} 960w, ${heroImage} 1672w`}
+      sizes="(max-width: 480px) 100vw, (max-width: 768px) 95vw, (max-width: 1200px) 80vw, 1200px"
+      alt=""
+      className={heroClasses.heroImg}
+      draggable={false}
+      width={1672}
+      height={941}
+      fetchPriority="high"
+    />
+  );
 
   return (
     <Box
@@ -35,25 +50,19 @@ export function HeroSection() {
       pt={rem(appHeaderHeightPx)}
     >
       <Box className={heroClasses.heroBackground} aria-hidden>
-        <motion.div
-          className={heroClasses.heroImageMotion}
-          initial={reduced ? false : { scale: 1.04 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: reduced ? 0.15 : 1.05, ease: motionEaseOut }}
-          style={{ willChange: reduced ? undefined : 'transform' }}
-        >
-          <img
-            src={heroImage960}
-            srcSet={`${heroImage400} 400w, ${heroImage640} 640w, ${heroImage960} 960w, ${heroImage} 1672w`}
-            sizes="(max-width: 480px) 100vw, (max-width: 768px) 95vw, (max-width: 1200px) 80vw, 1200px"
-            alt=""
-            className={heroClasses.heroImg}
-            draggable={false}
-            width={1672}
-            height={941}
-            fetchPriority="high"
-          />
-        </motion.div>
+        {motionMod && !reduced ? (
+          <motionMod.motion.div
+            className={heroClasses.heroImageMotion}
+            initial={{ scale: 1.04 }}
+            animate={{ scale: 1 }}
+            transition={{ duration: 1.05, ease: motionEaseOut }}
+            style={{ willChange: 'transform' }}
+          >
+            {heroImageShell}
+          </motionMod.motion.div>
+        ) : (
+          <div className={heroClasses.heroImageMotion}>{heroImageShell}</div>
+        )}
       </Box>
       <Box className={heroClasses.heroOverlay} aria-hidden />
 
@@ -120,26 +129,13 @@ export function HeroSection() {
           <Grid.Col span={{ base: 12, lg: 5 }}>
             <Box className={heroClasses.heroMetricsShell}>
               <Grid gutter={{ base: 'sm', md: 'md' }}>
-                {metrics.map((m, index) => {
-                  const step = reduced ? 0.02 : 0.08;
-                  return (
-                    <Grid.Col key={m.title} span={6}>
-                      <motion.div
-                        initial={reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, amount: 0.12 }}
-                        transition={{
-                          duration: reduced ? 0.15 : motionDuration.base,
-                          delay: index * step,
-                          ease: motionEaseOut,
-                        }}
-                        style={{ height: '100%', width: '100%', minWidth: 0 }}
-                      >
-                        <MetricCard {...m} surface="hero" />
-                      </motion.div>
-                    </Grid.Col>
-                  );
-                })}
+                {metrics.map((m) => (
+                  <Grid.Col key={m.title} span={6}>
+                    <div style={{ height: '100%', width: '100%', minWidth: 0 }}>
+                      <MetricCard {...m} surface="hero" />
+                    </div>
+                  </Grid.Col>
+                ))}
               </Grid>
             </Box>
           </Grid.Col>

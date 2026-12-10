@@ -1,5 +1,5 @@
 import { Box, Card, Container, SimpleGrid, Text, rem } from '@mantine/core';
-import { motion } from 'framer-motion';
+import { useMotionModule } from '@/lib/motion/useMotionModule';
 import { MotionFadeIn } from '@/components/animations/MotionFadeIn';
 import { MotionSection } from '@/components/animations/MotionSection';
 import { lineReveal, motionDuration, motionEaseOut } from '@/components/animations/variants';
@@ -11,6 +11,8 @@ import { contentMaxWidth } from '@/theme/theme';
 
 export function MethodologySection() {
   const reduced = usePrefersReducedMotion();
+  const motionMod = useMotionModule();
+  const MotionDiv = motionMod?.motion.div;
 
   return (
     <Box component="section" id="metodologia" py={{ base: '4rem', md: '6rem' }} className="ds-bg-methodology">
@@ -27,8 +29,8 @@ export function MethodologySection() {
         <MotionSection style={{ marginTop: rem(32) }}>
           <Box pos="relative">
             <Box visibleFrom="lg" pos="absolute" top="42%" left="4%" right="4%" h={2} style={{ transform: 'translateY(-50%)', zIndex: 0, overflow: 'hidden' }}>
-              {!reduced ? (
-                <motion.div
+              {!reduced && MotionDiv ? (
+                <MotionDiv
                   variants={lineReveal}
                   initial="hidden"
                   whileInView="visible"
@@ -46,26 +48,8 @@ export function MethodologySection() {
             </Box>
 
             <SimpleGrid cols={{ base: 1, sm: 2, lg: 5 }} spacing={{ base: 'lg', lg: 'md' }} pos="relative" style={{ zIndex: 1 }}>
-              {methodologySteps.map((step, idx) => (
-                <motion.div
-                  key={step.id}
-                  initial={
-                    reduced
-                      ? false
-                      : {
-                          opacity: 0,
-                          y: idx % 2 === 0 ? 22 : -16,
-                          scale: 0.988,
-                        }
-                  }
-                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                  viewport={{ once: true, amount: 0.18 }}
-                  transition={{
-                    duration: motionDuration.section,
-                    delay: reduced ? 0 : 0.08 + idx * 0.08,
-                    ease: motionEaseOut,
-                  }}
-                >
+              {methodologySteps.map((step, idx) => {
+                const card = (
                   <Card
                     p={{ base: 'lg', md: 'lg' }}
                     radius="2.5rem"
@@ -103,8 +87,30 @@ export function MethodologySection() {
                       {step.description}
                     </Text>
                   </Card>
-                </motion.div>
-              ))}
+                );
+                if (!MotionDiv || reduced) {
+                  return <div key={step.id}>{card}</div>;
+                }
+                return (
+                  <MotionDiv
+                    key={step.id}
+                    initial={{
+                      opacity: 0,
+                      y: idx % 2 === 0 ? 22 : -16,
+                      scale: 0.988,
+                    }}
+                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                    viewport={{ once: true, amount: 0.18 }}
+                    transition={{
+                      duration: motionDuration.section,
+                      delay: 0.08 + idx * 0.08,
+                      ease: motionEaseOut,
+                    }}
+                  >
+                    {card}
+                  </MotionDiv>
+                );
+              })}
             </SimpleGrid>
           </Box>
         </MotionSection>

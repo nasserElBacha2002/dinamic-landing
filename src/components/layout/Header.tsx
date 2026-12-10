@@ -1,10 +1,11 @@
+import { Fragment } from 'react';
 import { Anchor, Burger, Drawer, Group, Menu, Stack, Text, rem } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconChevronDown } from '@tabler/icons-react';
-import { motion } from 'framer-motion';
 import { Link, useLocation } from 'react-router-dom';
 import { motionEaseOut } from '@/components/animations/variants';
 import { usePrefersReducedMotion } from '@/components/animations/usePrefersReducedMotion';
+import { useMotionModule } from '@/lib/motion/useMotionModule';
 import { BrandButton } from '@/components/ui/BrandButton';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { routesInGroup } from '@/routes';
@@ -59,24 +60,21 @@ export function Header() {
   const industries = routesInGroup('industrias', { header: true });
   const resources = routesInGroup('recursos', { header: true });
   const onHome = location.pathname === '/';
+  const motionMod = useMotionModule();
+  const headerStyle = {
+    position: 'fixed' as const,
+    top: 0,
+    left: 0,
+    right: 0,
+    height: rem(appHeaderHeightPx),
+    zIndex: 100,
+    background: '#ffffff',
+    borderBottom: '1px solid #e8eaed',
+    boxShadow: '0 1px 3px rgba(2, 6, 23, 0.06)',
+  };
 
-  return (
-    <motion.header
-      initial={reduced ? false : { y: -12, opacity: 0.96 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: reduced ? 0.15 : 0.55, ease: motionEaseOut }}
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        height: rem(appHeaderHeightPx),
-        zIndex: 100,
-        background: '#ffffff',
-        borderBottom: '1px solid #e8eaed',
-        boxShadow: '0 1px 3px rgba(2, 6, 23, 0.06)',
-      }}
-    >
+  const headerChrome = (
+    <Fragment>
       <Group
         h="100%"
         px={{ base: 'md', md: 'xl' }}
@@ -245,6 +243,23 @@ export function Header() {
           </BrandButton>
         </Stack>
       </Drawer>
-    </motion.header>
+    </Fragment>
+  );
+
+  if (!motionMod) {
+    return <header style={headerStyle}>{headerChrome}</header>;
+  }
+
+  const MotionHeader = motionMod.motion.header;
+
+  return (
+    <MotionHeader
+      initial={reduced ? false : { y: -12, opacity: 0.96 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: reduced ? 0.15 : 0.55, ease: motionEaseOut }}
+      style={headerStyle}
+    >
+      {headerChrome}
+    </MotionHeader>
   );
 }

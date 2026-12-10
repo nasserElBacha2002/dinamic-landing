@@ -1,6 +1,6 @@
 import { Box, Container, Grid, Paper, SimpleGrid, Text, rem } from '@mantine/core';
 import { IconShieldCheck } from '@tabler/icons-react';
-import { motion } from 'framer-motion';
+import { useMotionModule } from '@/lib/motion/useMotionModule';
 import quienesSomosUrl from '@/assets/images/quienes-somos.webp';
 import { MotionFadeIn } from '@/components/animations/MotionFadeIn';
 import { MotionSection } from '@/components/animations/MotionSection';
@@ -11,6 +11,8 @@ import { contentMaxWidth } from '@/theme/theme';
 
 export function AboutSection() {
   const reduced = usePrefersReducedMotion();
+  const motionMod = useMotionModule();
+  const MotionDiv = motionMod?.motion.div;
 
   return (
     <Box
@@ -85,30 +87,52 @@ export function AboutSection() {
                       }}
                     />
                   </Box>
-                  <motion.div
-                    initial={reduced ? false : { opacity: 0, y: 16 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.35 }}
-                    transition={{ duration: motionDuration.base, delay: 0.15, ease: motionEaseOut }}
-                  >
-                    <Paper
-                      visibleFrom="md"
-                      pos="absolute"
-                      bottom={-40}
-                      left={-40}
-                      p="xl"
-                      radius="2rem"
-                      bg="brand.6"
-                      c="white"
-                      shadow="xl"
-                      maw={rem(280)}
+                  {MotionDiv && !reduced ? (
+                    <MotionDiv
+                      initial={{ opacity: 0, y: 16 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.35 }}
+                      transition={{ duration: motionDuration.base, delay: 0.15, ease: motionEaseOut }}
                     >
-                      <IconShieldCheck size={40} stroke={1.25} aria-hidden />
-                      <Text fz="xl" fw={800} mt="md" lh={1.2}>
-                        Confianza operativa
-                      </Text>
-                    </Paper>
-                  </motion.div>
+                      <Paper
+                        visibleFrom="md"
+                        pos="absolute"
+                        bottom={-40}
+                        left={-40}
+                        p="xl"
+                        radius="2rem"
+                        bg="brand.6"
+                        c="white"
+                        shadow="xl"
+                        maw={rem(280)}
+                      >
+                        <IconShieldCheck size={40} stroke={1.25} aria-hidden />
+                        <Text fz="xl" fw={800} mt="md" lh={1.2}>
+                          Confianza operativa
+                        </Text>
+                      </Paper>
+                    </MotionDiv>
+                  ) : (
+                    <div>
+                      <Paper
+                        visibleFrom="md"
+                        pos="absolute"
+                        bottom={-40}
+                        left={-40}
+                        p="xl"
+                        radius="2rem"
+                        bg="brand.6"
+                        c="white"
+                        shadow="xl"
+                        maw={rem(280)}
+                      >
+                        <IconShieldCheck size={40} stroke={1.25} aria-hidden />
+                        <Text fz="xl" fw={800} mt="md" lh={1.2}>
+                          Confianza operativa
+                        </Text>
+                      </Paper>
+                    </div>
+                  )}
                 </Box>
               </MotionFadeIn>
             </Grid.Col>

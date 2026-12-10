@@ -1,6 +1,6 @@
 import { Box, Container, Paper, SimpleGrid, Stack, Text, rem } from '@mantine/core';
 import { IconRoute, IconSettingsAutomation, IconUserCheck } from '@tabler/icons-react';
-import { motion } from 'framer-motion';
+import { useMotionModule } from '@/lib/motion/useMotionModule';
 import { MotionFadeIn } from '@/components/animations/MotionFadeIn';
 import { MotionStagger } from '@/components/animations/MotionStagger';
 import { lineReveal, motionDuration, motionEaseOut } from '@/components/animations/variants';
@@ -31,6 +31,8 @@ const pillars = [
 
 export function ValueSystemSection() {
   const reduced = usePrefersReducedMotion();
+  const motionMod = useMotionModule();
+  const MotionDiv = motionMod?.motion.div;
 
   return (
     <Box component="section" py={{ base: '4rem', md: '6rem' }} className="ds-bg-value" style={{ overflow: 'hidden' }}>
@@ -46,8 +48,8 @@ export function ValueSystemSection() {
 
         <Box pos="relative" mt={{ base: 'xl', md: '3rem' }}>
           <Box visibleFrom="lg" pos="absolute" top="38%" left={0} right={0} style={{ transform: 'translateY(-50%)', zIndex: 0, height: rem(2) }}>
-            {!reduced ? (
-              <motion.div
+            {!reduced && MotionDiv ? (
+              <MotionDiv
                 variants={lineReveal}
                 initial="hidden"
                 whileInView="visible"
@@ -117,43 +119,77 @@ export function ValueSystemSection() {
               </MotionStagger>
             </SimpleGrid>
 
-            <motion.div
-              initial={reduced ? false : { opacity: 0, scale: 0.94 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: motionDuration.slow, ease: motionEaseOut, delay: 0 }}
-              style={{ width: '100%', display: 'flex', justifyContent: 'center' }}
-            >
-              <Box pos="relative" w={{ base: '100%', md: rem(360) }} style={{ display: 'flex', justifyContent: 'center' }}>
-                <Box hiddenFrom="md" h={rem(40)} w={2} mx="auto" mb="sm" bg="gray.3" style={{ borderRadius: 2 }} />
-                <Paper
-                  radius="50%"
-                  w={{ base: rem(280), sm: rem(320) }}
-                  h={{ base: rem(280), sm: rem(320) }}
-                  mx="auto"
-                  p="xl"
-                  bg="brand.6"
-                  c="white"
-                  shadow="xl"
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    textAlign: 'center',
-                    boxShadow: '0 24px 60px color-mix(in srgb, var(--mantine-color-brand-6) 35%, transparent)',
-                  }}
-                >
-                  <IconSettingsAutomation size={56} stroke={1.15} color="white" />
-                  <Text tt="uppercase" size="xs" fw={800} mt="sm" style={{ letterSpacing: '0.22em' }} c="white">
-                    Núcleo central
-                  </Text>
-                  <Text fw={800} fz="sm" mt={6}>
-                    Control operativo real
-                  </Text>
-                </Paper>
-              </Box>
-            </motion.div>
+            {MotionDiv && !reduced ? (
+              <MotionDiv
+                initial={{ opacity: 0, scale: 0.94 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: motionDuration.slow, ease: motionEaseOut, delay: 0 }}
+                style={{ width: '100%', display: 'flex', justifyContent: 'center' }}
+              >
+                <Box pos="relative" w={{ base: '100%', md: rem(360) }} style={{ display: 'flex', justifyContent: 'center' }}>
+                  <Box hiddenFrom="md" h={rem(40)} w={2} mx="auto" mb="sm" bg="gray.3" style={{ borderRadius: 2 }} />
+                  <Paper
+                    radius="50%"
+                    w={{ base: rem(280), sm: rem(320) }}
+                    h={{ base: rem(280), sm: rem(320) }}
+                    mx="auto"
+                    p="xl"
+                    bg="brand.6"
+                    c="white"
+                    shadow="xl"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      textAlign: 'center',
+                      boxShadow: '0 24px 60px color-mix(in srgb, var(--mantine-color-brand-6) 35%, transparent)',
+                    }}
+                  >
+                    <IconSettingsAutomation size={56} stroke={1.15} color="white" />
+                    <Text tt="uppercase" size="xs" fw={800} mt="sm" style={{ letterSpacing: '0.22em' }} c="white">
+                      Núcleo central
+                    </Text>
+                    <Text fw={800} fz="sm" mt={6}>
+                      Control operativo real
+                    </Text>
+                  </Paper>
+                </Box>
+              </MotionDiv>
+            ) : (
+              <div style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
+                <Box pos="relative" w={{ base: '100%', md: rem(360) }} style={{ display: 'flex', justifyContent: 'center' }}>
+                  <Box hiddenFrom="md" h={rem(40)} w={2} mx="auto" mb="sm" bg="gray.3" style={{ borderRadius: 2 }} />
+                  <Paper
+                    radius="50%"
+                    w={{ base: rem(280), sm: rem(320) }}
+                    h={{ base: rem(280), sm: rem(320) }}
+                    mx="auto"
+                    p="xl"
+                    bg="brand.6"
+                    c="white"
+                    shadow="xl"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      textAlign: 'center',
+                      boxShadow: '0 24px 60px color-mix(in srgb, var(--mantine-color-brand-6) 35%, transparent)',
+                    }}
+                  >
+                    <IconSettingsAutomation size={56} stroke={1.15} color="white" />
+                    <Text tt="uppercase" size="xs" fw={800} mt="sm" style={{ letterSpacing: '0.22em' }} c="white">
+                      Núcleo central
+                    </Text>
+                    <Text fw={800} fz="sm" mt={6}>
+                      Control operativo real
+                    </Text>
+                  </Paper>
+                </Box>
+              </div>
+            )}
           </Stack>
         </Box>
       </Container>

@@ -1,19 +1,30 @@
-import type { CSSProperties, ReactNode } from 'react';
-import { motion, type HTMLMotionProps } from 'framer-motion';
+import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { motionDuration, motionEaseOut } from '@/components/animations/variants';
 import { usePrefersReducedMotion } from '@/components/animations/usePrefersReducedMotion';
+import { useMotionModule } from '@/lib/motion/useMotionModule';
 
-export type MotionSectionProps = Omit<HTMLMotionProps<'div'>, 'initial' | 'whileInView' | 'viewport' | 'transition'> & {
+export type MotionSectionProps = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
 };
 
-export function MotionSection({ children, className, style, ...rest }: MotionSectionProps) {
+export function MotionSection({ children, className, style }: MotionSectionProps) {
   const reduced = usePrefersReducedMotion();
+  const motionMod = useMotionModule();
+
+  if (!motionMod) {
+    return (
+      <div className={className} style={style}>
+        {children}
+      </div>
+    );
+  }
+
+  const MotionDiv = motionMod.motion.div;
 
   return (
-    <motion.div
+    <MotionDiv
       className={className}
       style={style}
       initial={reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 32 }}
@@ -23,9 +34,8 @@ export function MotionSection({ children, className, style, ...rest }: MotionSec
         duration: reduced ? 0.15 : motionDuration.section,
         ease: motionEaseOut,
       }}
-      {...rest}
     >
       {children}
-    </motion.div>
+    </MotionDiv>
   );
 }
