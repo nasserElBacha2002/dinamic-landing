@@ -5,6 +5,7 @@
  * (applyCookieConsentChoice) y, si ya había aceptación, el script de restore.
  */
 
+import { buildGa4HeadSnippet, resolveGa4MeasurementId } from './ga4Snippets';
 import { COOKIE_CONSENT_STORAGE_KEY, COOKIE_CONSENT_VERSION } from './consent';
 
 const GTM_PRODUCTION_CONTAINER_ID = 'GTM-N7NS8Z47';
@@ -71,11 +72,17 @@ export function buildGtmConsentRestoreSnippet(): string {
 </script>`;
 }
 
-export function buildGtmHeadSnippet(containerId: string): string {
+export function buildGtmHeadSnippet(
+  containerId: string,
+  mode: string,
+  env: Record<string, string | undefined> = process.env,
+): string {
   const id = escapeGtmId(containerId);
+  const ga4Id = resolveGa4MeasurementId(mode, env);
+  const ga4Block = ga4Id ? `${buildGa4HeadSnippet(ga4Id)}\n` : '';
   return `${buildGtmConsentDefaultSnippet()}
 ${buildGtmConsentRestoreSnippet()}
-<!-- Google Tag Manager -->
+${ga4Block}<!-- Google Tag Manager -->
 <script id="ds-gtm-head">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
@@ -93,9 +100,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 }
 
 /** Idempotent HTML injection for dist/index.html (Vite build). */
-export function injectGtmIntoHtml(html: string, containerId: string): string {
+export function injectGtmIntoHtml(
+  html: string,
+  containerId: string,
+  mode: string,
+  env: Record<string, string | undefined> = process.env,
+): string {
   if (html.includes('googletagmanager.com/gtm.js')) return html;
-  const headSnippet = buildGtmHeadSnippet(containerId);
+  const headSnippet = buildGtmHeadSnippet(containerId, mode, env);
   const bodySnippet = buildGtmBodySnippet(containerId);
 
   const viewportMeta = /<meta\s+name="viewport"[^>]*\/?>\s*/i;

@@ -32,6 +32,7 @@ const goodHead = `<!doctype html><html><head>
 <meta name="viewport" content="width=device-width" />
 <script id="ds-gtm-consent-default">x</script>
 <script id="ds-gtm-consent-restore">x</script>
+<script id="ds-ga4-config">x</script>
 <script id="ds-gtm-head">x</script>
 </head><body></body></html>`;
 

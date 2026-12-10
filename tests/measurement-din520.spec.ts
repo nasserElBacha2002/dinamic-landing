@@ -496,6 +496,7 @@ test.describe('DIN-520 measurement isolation', () => {
     expect(defaultBlock).toContain("gtag('set', 'ads_data_redaction', true)");
     expect(defaultBlock).toContain("gtag('set', 'url_passthrough', true)");
     expect(html).toContain('GTM-N7NS8Z47');
+    expect(html).toContain('G-F8CLYE6SGM');
     expect(html).not.toContain('G-1H3KHWMSHE');
     expect(html).not.toContain('AW-18609278201');
   });

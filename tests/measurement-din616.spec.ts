@@ -1,0 +1,189 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const GA4_MEASUREMENT_ID = 'G-F8CLYE6SGM';
+const MEASUREMENT_CONSENT = JSON.stringify({ v: 1, choice: 'measurement' });
+const ESSENTIAL_CONSENT = JSON.stringify({ v: 1, choice: 'essential' });
+
+type GaCollectHit = { url: string; tid: string | null; en: string | null };
+
+async function installGa4RequestCollector(page: Page, opts: { loadGtagJs?: boolean } = {}): Promise<{ hits: GaCollectHit[] }> {
+  const hits: GaCollectHit[] = [];
+  const loadGtagJs = opts.loadGtagJs ?? false;
+  await page.route('**://www.googletagmanager.com/**', async (route) => {
+    if (loadGtagJs && route.request().url().includes('/gtag/js')) {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({ status: 204, body: '' });
+  });
+  const patterns = [
+    '**://www.google-analytics.com/**',
+    '**://region1.google-analytics.com/**',
+    '**://*.google-analytics.com/**',
+  ];
+  for (const pattern of patterns) {
+    await page.route(pattern, async (route) => {
+      const url = route.request().url();
+      const parsed = new URL(url);
+      hits.push({
+        url,
+        tid: parsed.searchParams.get('tid'),
+        en: parsed.searchParams.get('en'),
+      });
+      await route.fulfill({ status: 204, body: '' });
+    });
+  }
+  return { hits };
+}
+
+async function countDataLayerEvent(page: Page, eventName: string): Promise<number> {
+  return page.evaluate(
+    ({ name }) => {
+      const w = window as unknown as { __dlEvents?: unknown[] };
+      const log = w.__dlEvents ?? [];
+      return log.filter((entry) => {
+        if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+          return (entry as Record<string, unknown>).event === name;
+        }
+        return false;
+      }).length;
+    },
+    { name: eventName },
+  );
+}
+
+async function countDataLayerGtagPageViews(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const asList = (entry: unknown): unknown[] | null => {
+      if (Array.isArray(entry)) return entry;
+      if (entry && typeof entry === 'object' && 'length' in entry) {
+        return Array.from(entry as ArrayLike<unknown>);
+      }
+      return null;
+    };
+    const w = window as unknown as { __dlEvents?: unknown[]; dataLayer?: unknown[] };
+    const log = w.__dlEvents ?? w.dataLayer ?? [];
+    return log.filter((entry) => {
+      const list = asList(entry);
+      return list && list[0] === 'event' && list[1] === 'page_view';
+    }).length;
+  });
+}
+
+async function installDataLayerTap(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __dlEvents: unknown[]; dataLayer?: unknown[] };
+    w.__dlEvents = [];
+    w.dataLayer = w.dataLayer || [];
+    const original = w.dataLayer.push.bind(w.dataLayer);
+    w.dataLayer.push = function push(...args: unknown[]) {
+      w.__dlEvents.push(...args);
+      return original(...args);
+    };
+  });
+}
+
+async function readConsentCommands(page: Page): Promise<{ command: string; state: Record<string, string> }[]> {
+  return page.evaluate(() => {
+    const asList = (entry: unknown): unknown[] | null => {
+      if (Array.isArray(entry)) return entry;
+      if (entry && typeof entry === 'object' && 'length' in entry) {
+        return Array.from(entry as ArrayLike<unknown>);
+      }
+      return null;
+    };
+    const w = window as unknown as { __dlEvents?: unknown[]; dataLayer?: unknown[] };
+    const log = w.__dlEvents ?? w.dataLayer ?? [];
+    const out: { command: string; state: Record<string, string> }[] = [];
+    for (const entry of log) {
+      const list = asList(entry);
+      if (!list || list[0] !== 'consent') continue;
+      const state = list[2];
+      if (!state || typeof state !== 'object') continue;
+      out.push({ command: String(list[1]), state: state as Record<string, string> });
+    }
+    return out;
+  });
+}
+
+test.describe('DIN-616 GA4 G-F8CLYE6SGM', () => {
+  test('dist HTML incluye GA4 después de consent y antes de GTM', async ({ page }) => {
+    const html = await (await page.request.get('/')).text();
+    const defaultIndex = html.indexOf('id="ds-gtm-consent-default"');
+    const restoreIndex = html.indexOf('id="ds-gtm-consent-restore"');
+    const ga4Index = html.indexOf('id="ds-ga4-config"');
+    const gtmIndex = html.indexOf('id="ds-gtm-head"');
+    expect(html).toContain(GA4_MEASUREMENT_ID);
+    expect(html).toContain(`gtag/js?id=${GA4_MEASUREMENT_ID}`);
+    expect(html).toContain("send_page_view: false");
+    expect(defaultIndex).toBeLessThan(restoreIndex);
+    expect(restoreIndex).toBeLessThan(ga4Index);
+    expect(ga4Index).toBeLessThan(gtmIndex);
+  });
+
+  test('tres estados de consentimiento: page_view GA4 sin duplicados', async ({ page }) => {
+    await installDataLayerTap(page);
+    const { hits } = await installGa4RequestCollector(page);
+
+    await page.addInitScript(() => {
+      localStorage.removeItem('ds_cookie_consent');
+    });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const defaultOnly = [...(await readConsentCommands(page))].reverse().find((c) => c.command === 'default');
+    expect(defaultOnly?.state.analytics_storage).toBe('denied');
+    expect(await countDataLayerGtagPageViews(page)).toBe(0);
+    expect(hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view')).toHaveLength(0);
+
+    await page.getByRole('button', { name: 'Aceptar cookies de medición' }).click();
+    await expect.poll(async () => countDataLayerGtagPageViews(page)).toBe(1);
+    expect(await countDataLayerEvent(page, 'spa_page_view')).toBe(1);
+    expect(hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view')).toHaveLength(0);
+
+    await page.locator('header').getByRole('button', { name: /Servicios/i }).click();
+    await page.getByRole('menuitem').first().click();
+    await expect(page).toHaveURL(/\/servicios\//);
+    await expect.poll(async () => countDataLayerGtagPageViews(page)).toBe(2);
+
+    await page.getByRole('button', { name: 'Configuración de cookies' }).click();
+    await page.getByRole('dialog', { name: 'Configuración de cookies' }).getByRole('button', { name: 'Solo necesarias' }).click();
+    const viewsBeforeEssential = await countDataLayerGtagPageViews(page);
+    await page.locator('header').getByRole('link', { name: 'Inicio' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    expect(await countDataLayerGtagPageViews(page)).toBe(viewsBeforeEssential);
+  });
+
+  test('medición preaceptada: collect hacia GA4 con tid (sin tráfico real; fulfill 204)', async ({ page }) => {
+    await installDataLayerTap(page);
+    const { hits } = await installGa4RequestCollector(page, { loadGtagJs: true });
+    await page.addInitScript((consent) => {
+      localStorage.setItem('ds_cookie_consent', consent);
+    }, MEASUREMENT_CONSENT);
+
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.locator('header').getByRole('button', { name: /Servicios/i }).click();
+    await page.getByRole('menuitem').first().click();
+    await expect(page).toHaveURL(/\/servicios\//);
+
+    const ga4PageViews = hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view');
+    expect(ga4PageViews.length).toBeGreaterThanOrEqual(1);
+    expect(ga4PageViews.length).toBeLessThanOrEqual(2);
+    expect(await countDataLayerGtagPageViews(page)).toBeLessThanOrEqual(2);
+    for (const hit of ga4PageViews) {
+      expect(hit.url).toMatch(/google-analytics\.com/);
+      expect(hit.url).not.toMatch(/@/);
+    }
+  });
+
+  test('solo necesarias: sin page_view adicional en dataLayer', async ({ page }) => {
+    await installDataLayerTap(page);
+    await page.addInitScript((consent) => {
+      localStorage.setItem('ds_cookie_consent', consent);
+    }, ESSENTIAL_CONSENT);
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    expect(await countDataLayerGtagPageViews(page)).toBe(0);
+    await page.locator('header').getByRole('button', { name: /Servicios/i }).click();
+    await page.getByRole('menuitem').first().click();
+    await expect(page).toHaveURL(/\/servicios\//);
+    expect(await countDataLayerGtagPageViews(page)).toBe(0);
+  });
+});

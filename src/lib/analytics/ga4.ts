@@ -1,0 +1,25 @@
+import { shouldEmitCommercialMeasurementEvents } from '@/lib/analytics/consentPolicy';
+import { resolveGa4MeasurementId } from '@/lib/analytics/ga4Snippets';
+
+export function getGa4MeasurementId(): string | undefined {
+  return resolveGa4MeasurementId(import.meta.env.MODE, import.meta.env as Record<string, string | undefined>);
+}
+
+export function isGa4Enabled(): boolean {
+  return Boolean(getGa4MeasurementId());
+}
+
+/** Envía `page_view` estándar a GA4 (sin PII; paths ya sanitizados). */
+export function pushGa4PageView(pagePath: string, pageTitle: string, pageLocation: string): void {
+  if (!isGa4Enabled() || !shouldEmitCommercialMeasurementEvents()) return;
+  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
+  try {
+    window.gtag('event', 'page_view', {
+      page_path: pagePath,
+      page_title: pageTitle,
+      page_location: pageLocation,
+    });
+  } catch {
+    // noop
+  }
+}

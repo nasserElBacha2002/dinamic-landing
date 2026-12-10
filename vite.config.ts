@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => ({
       transformIndexHtml(html) {
         const containerId = resolveGtmContainerId(mode, process.env);
         if (!containerId) return html;
-        return injectGtmIntoHtml(html, containerId);
+        return injectGtmIntoHtml(html, containerId, mode);
       },
     },
   ],
