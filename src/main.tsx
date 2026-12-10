@@ -1,7 +1,6 @@
 import { StrictMode, type ComponentType } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import AppHome from '@/AppHome';
 import { AppProviders } from '@/AppProviders';
 import AppShell from '@/AppShell';
 import '@mantine/core/styles.css';
@@ -24,7 +23,7 @@ if (isHomePath()) {
     <StrictMode>
       <BrowserRouter>
         <AppProviders>
-          <AppHome />
+          <AppShell />
         </AppProviders>
       </BrowserRouter>
     </StrictMode>
