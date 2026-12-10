@@ -26,6 +26,9 @@ test.describe('SSG multipage smoke', () => {
     await page.route('https://www.googletagmanager.com/gtm.js?*', (route) =>
       route.fulfill({ contentType: 'application/javascript', body: '' }),
     );
+    await page.route('**/googletagmanager.com/gtag/js**', (route) =>
+      route.fulfill({ contentType: 'application/javascript', body: '' }),
+    );
     await page.route('**/api/contact', async (route) => {
       await route.fulfill({
         status: 200,
@@ -89,7 +92,7 @@ test.describe('SSG multipage smoke', () => {
 
       const cta = page.locator('main').getByRole('link', { name: 'Solicitar evaluación de inventario' });
       await cta.click();
-      await expect(page).toHaveURL(/\/#contacto$/);
+      await expect(page).toHaveURL(/\/(\?_gl=[^#]*)?#contacto$/);
       await expect(page.locator('#contacto form')).toBeVisible();
       assertClean(pageErrors, consoleErrors);
     });
@@ -105,7 +108,7 @@ test.describe('SSG multipage smoke', () => {
     await expect(page.locator('#contacto form')).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Miga de pan' })).toBeVisible();
     await page.locator('header a[href="/#contacto"]').first().click();
-    await expect(page).toHaveURL(/\/#contacto/);
+    await expect(page).toHaveURL(/\/(\?_gl=[^#]*)?#contacto/);
     await expect(page.locator('#contacto')).toBeInViewport({ timeout: 10_000 });
     assertClean(pageErrors, consoleErrors);
   });
