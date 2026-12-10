@@ -57,6 +57,25 @@
   width: 100%;
 }
 
+.heroTitle {
+  margin: 0 0 var(--mantine-spacing-xl, 1.25rem);
+  font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+  font-weight: 800;
+  line-height: 1.08;
+  color: #18191b;
+  letter-spacing: -0.03em;
+  font-size: clamp(2.25rem, 7vw, 3.625rem);
+}
+
+.heroLead {
+  margin: 0 0 var(--mantine-spacing-xl, 1.25rem);
+  max-width: 40rem;
+  font-size: clamp(1rem, 2.8vw, 1.25rem);
+  font-weight: 500;
+  line-height: 1.7;
+  color: #5c5f66;
+}
+
 /* Panel behind metric cards: calms warehouse detail so individual cards read crisp */
 .heroMetricsShell {
   padding: clamp(0.5rem, 1.25vw, 0.75rem);

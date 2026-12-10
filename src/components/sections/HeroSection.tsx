@@ -43,7 +43,7 @@ export function HeroSection() {
           style={{ willChange: reduced ? undefined : 'transform' }}
         >
           <img
-            src={heroImage960}
+            src={heroImage640}
             srcSet={`${heroImage400} 400w, ${heroImage640} 640w, ${heroImage960} 960w, ${heroImage} 1672w`}
             sizes="(max-width: 480px) 100vw, (max-width: 768px) 95vw, (max-width: 1200px) 80vw, 1200px"
             alt=""
@@ -73,22 +73,14 @@ export function HeroSection() {
                 Inventarios físicos para empresas en Argentina
               </Text>
             </Group>
-            <Text
-              component="h1"
-              fz={{ base: rem(36), sm: rem(48), md: rem(58) }}
-              fw={800}
-              lh={1.08}
-              c="gray.9"
-              mb="xl"
-              style={{ fontFamily: 'Plus Jakarta Sans, Inter, sans-serif', letterSpacing: '-0.03em' }}
-            >
+            <h1 className={heroClasses.heroTitle}>
               Inventarios físicos para depósitos, retail y operaciones logísticas
-            </Text>
-            <Text fz={{ base: 'md', md: 'xl' }} c="dimmed" maw={rem(640)} fw={500} lh={1.7} mb="xl">
+            </h1>
+            <p className={heroClasses.heroLead}>
               Dinamic Systems es una empresa argentina especializada en la planificación y ejecución de inventarios
               físicos. Realizamos conteos de mercadería, control por ubicación, reconteos y revisión de diferencias en
               depósitos, centros de distribución, locales y operaciones logísticas.
-            </Text>
+            </p>
             <Group gap="lg" wrap="wrap">
               <BrandButton
                 component="a"

@@ -17,7 +17,7 @@ const root = path.resolve(__dirname, '..');
 const distDir = path.join(root, 'dist');
 
 type RenderModule = {
-  render: (url: string) => string;
+  render: (url: string) => string | Promise<string>;
 };
 
 type ViteManifestEntry = {
@@ -46,6 +46,25 @@ async function loadClientManifest(): Promise<ViteManifest> {
     }
   }
   throw new Error('prerender: Vite client manifest.json not found (enable build.manifest)');
+}
+
+function manifestAssetFile(manifest: ViteManifest, srcKey: string): string {
+  const entry = manifest[srcKey];
+  if (!entry?.file) {
+    throw new Error(`prerender: manifest missing ${srcKey}`);
+  }
+  return `/${entry.file}`;
+}
+
+function buildHomeHeroPreload(manifest: ViteManifest): string {
+  const href400 = manifestAssetFile(manifest, 'src/assets/images/hero-400.webp');
+  const href640 = manifestAssetFile(manifest, 'src/assets/images/hero-640.webp');
+  const href960 = manifestAssetFile(manifest, 'src/assets/images/hero-960.webp');
+  const hrefFull = manifestAssetFile(manifest, 'src/assets/images/hero.webp');
+  const srcset = `${href400} 400w, ${href640} 640w, ${href960} 960w, ${hrefFull} 1672w`;
+  return [
+    `<link rel="preload" as="image" type="image/webp" href="${href400}" imagesrcset="${srcset}" imagesizes="(max-width: 480px) 100vw, (max-width: 768px) 95vw, (max-width: 1200px) 80vw, 1200px" fetchpriority="high" />`,
+  ].join('\n    ');
 }
 
 function rewriteSrcAssetUrls(html: string, manifest: ViteManifest): string {
@@ -97,7 +116,7 @@ async function resolveOutFile(loc: string): Promise<string> {
 }
 
 async function writePage(mod: RenderModule, template: string, manifest: ViteManifest, urlPath: string, outFile: string, headHtml: string, expectH1Substring?: string) {
-  const appHtmlRaw = mod.render(urlPath);
+  const appHtmlRaw = await mod.render(urlPath);
   if (typeof appHtmlRaw !== 'string') {
     throw new Error(`prerender: render(${urlPath}) must return a string`);
   }
@@ -140,7 +159,10 @@ async function prerender(): Promise<void> {
     for (const route of publishedRoutes) {
       const content = interiorContentByRouteId[route.id];
       const seo = toPageSeo(route, content);
-      const headHtml = serializePageHead(seo);
+      let headHtml = serializePageHead(seo);
+      if (route.id === 'home') {
+        headHtml = `${headHtml}\n    ${buildHomeHeroPreload(manifest)}`;
+      }
       const expect = route.pageType === 'home' ? 'Inventarios físicos para depósitos' : content?.h1.slice(0, 24);
       await writePage(mod, template, manifest, route.path, await resolveOutFile(route.loc), headHtml, expect);
     }

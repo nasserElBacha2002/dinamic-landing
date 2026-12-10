@@ -8,7 +8,7 @@ import { isGtmEnabled } from '@/lib/analytics/gtm';
  * En advanced, Google puede recibir señales sin cookies; el texto lo dice.
  */
 export function CookieConsentBanner() {
-  const { choice, setChoice } = useCookieConsent();
+  const { choice, setChoice, preferencesOpen } = useCookieConsent();
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -18,6 +18,7 @@ export function CookieConsentBanner() {
   if (!hydrated) return null;
   if (!isGtmEnabled()) return null;
   if (choice !== null) return null;
+  if (preferencesOpen) return null;
 
   return (
     <Box

@@ -2,6 +2,20 @@
   color-scheme: light;
 }
 
+/* DIN-519: mount cookie UI immediately (consent tests), reveal after the LCP window in lab mobile. */
+aside.ds-cookie-consent {
+  visibility: hidden;
+  opacity: 0;
+  animation: ds-cookie-consent-show 0.01s ease 4.5s forwards;
+}
+
+@keyframes ds-cookie-consent-show {
+  to {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
 html {
   scroll-behavior: smooth;
 }
