@@ -70,6 +70,7 @@ export function validateHeadBuffer(
   const gtmLoader = head.includes('googletagmanager.com/gtm.js') || head.includes('id="ds-gtm-head"');
   const gtmDefault = head.indexOf('ds-gtm-consent-default');
   const restore = head.indexOf('ds-gtm-consent-restore');
+  const ga4Config = head.indexOf('id="ds-ga4-config"');
   const gtmHead = head.indexOf('id="ds-gtm-head"');
 
   const expectGtm = opts.expectGtm ?? gtmLoader;
@@ -80,8 +81,21 @@ export function validateHeadBuffer(
     if (gtmDefault >= 0 && gtmHead >= 0 && gtmDefault > gtmHead) {
       failures.push({ label, message: 'consent default must precede GTM loader' });
     }
-    if (gtmDefault >= 0 && restore >= 0 && gtmHead >= 0 && !(gtmDefault < restore && restore < gtmHead)) {
-      failures.push({ label, message: 'GTM consent order must be default → restore → gtm.js' });
+    if (gtmDefault >= 0 && restore >= 0 && gtmHead >= 0) {
+      if (ga4Config >= 0 && !(gtmDefault < restore && restore < ga4Config && ga4Config < gtmHead)) {
+        failures.push({
+          label,
+          message: 'measurement head order must be default → restore → ga4 config → gtm.js',
+        });
+      } else if (ga4Config < 0 && !(gtmDefault < restore && restore < gtmHead)) {
+        failures.push({ label, message: 'GTM consent order must be default → restore → gtm.js' });
+      }
+    }
+    if (ga4Config < 0 && head.includes('G-F8CLYE6SGM')) {
+      failures.push({ label, message: 'GA4 id present but missing ds-ga4-config script' });
+    }
+    if (ga4Config >= 0 && !head.includes('G-F8CLYE6SGM')) {
+      failures.push({ label, message: 'ds-ga4-config without G-F8CLYE6SGM measurement id' });
     }
   }
 

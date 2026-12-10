@@ -1,3 +1,4 @@
+import { isGa4Enabled, pushGa4PageView } from '@/lib/analytics/ga4';
 import { shouldEmitCommercialMeasurementEvents } from '@/lib/analytics/consentPolicy';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
 import {
@@ -15,13 +16,16 @@ function routeKey(pathname: string, search: string): string {
 function pushEvent(pathname: string, search: string, title: string): void {
   const pagePath = routeKey(pathname, search);
   const pageLocation = buildMeasurementPageLocation(pathname, search);
-  window.dataLayer = window.dataLayer || [];
-  (window.dataLayer as Record<string, unknown>[]).push({
-    event: 'spa_page_view',
-    page_path: pagePath,
-    page_title: title,
-    page_location: pageLocation,
-  });
+  if (isGtmEnabled()) {
+    window.dataLayer = window.dataLayer || [];
+    (window.dataLayer as Record<string, unknown>[]).push({
+      event: 'spa_page_view',
+      page_path: pagePath,
+      page_title: title,
+      page_location: pageLocation,
+    });
+  }
+  pushGa4PageView(pagePath, title, pageLocation);
 }
 
 /**
@@ -29,7 +33,8 @@ function pushEvent(pathname: string, search: string, title: string): void {
  * Una vez por combinación pathname + query (sanitizado) mientras haya consentimiento.
  */
 export function pushSpaPageView(pathname: string, search: string, title: string): void {
-  if (!isGtmEnabled() || !shouldEmitCommercialMeasurementEvents()) return;
+  if (!shouldEmitCommercialMeasurementEvents()) return;
+  if (!isGtmEnabled() && !isGa4Enabled()) return;
   const key = routeKey(pathname, search);
   if (key === lastReportedPath) return;
   try {

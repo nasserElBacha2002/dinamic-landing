@@ -1,7 +1,7 @@
 /**
  * Client-only analytics helpers. No PII / form free-text.
  * GTM: HTML en build de producción + `dataLayer` (Consent Mode denied por defecto).
- * GA4 directo (`VITE_ANALYTICS_PROVIDER=gtag`) sigue bloqueado.
+ * GA4 (`G-F8CLYE6SGM`) vía snippet en build + `spaPageView.ts`. `VITE_ANALYTICS_PROVIDER=gtag` sigue bloqueado.
  */
 import { pushGtmCustomEvent } from '@/lib/analytics/gtm';
 

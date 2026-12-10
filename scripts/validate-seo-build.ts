@@ -26,7 +26,7 @@ import {
   PHASE1_INTERNAL_REDIRECTS,
 } from '../src/seo/phase1InternalRedirects.ts';
 import { defaultOgImage } from '../src/seo/types.ts';
-import { validateAllDistHtml } from './lib/distHeadValidation.ts';
+import { collectDistHtmlFiles, validateAllDistHtml } from './lib/distHeadValidation.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.join(path.resolve(__dirname, '..'), 'dist');
@@ -571,15 +571,38 @@ async function main(): Promise<void> {
     const gtmHeadIndex = sampleHtml.indexOf('id="ds-gtm-head"');
     const restoreIndex = sampleHtml.indexOf('id="ds-gtm-consent-restore"');
     const defaultIndex = sampleHtml.indexOf('id="ds-gtm-consent-default"');
-    if (!(defaultIndex < restoreIndex && restoreIndex < gtmHeadIndex)) {
-      fail('home: GTM consent scripts must run in order: default → restore → gtm.js');
+    const ga4ConfigIndex = sampleHtml.indexOf('id="ds-ga4-config"');
+    const ga4Id = 'G-F8CLYE6SGM';
+    if (!sampleHtml.includes(ga4Id)) {
+      fail(`home: missing GA4 measurement id ${ga4Id}`);
+    }
+    if (!sampleHtml.includes('gtag/js?id=G-F8CLYE6SGM')) {
+      fail('home: missing async gtag.js loader for GA4');
+    }
+    if (!sampleHtml.includes("gtag('config', 'G-F8CLYE6SGM'")) {
+      fail('home: missing gtag config for GA4');
+    }
+    if (!(defaultIndex < restoreIndex && restoreIndex < ga4ConfigIndex && ga4ConfigIndex < gtmHeadIndex)) {
+      fail('home: head scripts must run in order: default → restore → ga4 → gtm.js');
     }
     const serviciosHtml = await fs.readFile(path.join(distDir, 'servicios', 'index.html'), 'utf-8');
     if (!serviciosHtml.includes('googletagmanager.com/gtm.js')) {
       fail('servicios: missing GTM snippet (prerender must copy built index.html template)');
     }
-    ok(`GTM ${gtmId} on home + servicios with Consent Mode default`);
+    if (!serviciosHtml.includes(ga4Id)) {
+      fail(`servicios: missing GA4 measurement id ${ga4Id}`);
+    }
+    ok(`GTM ${gtmId} + GA4 ${ga4Id} on home + servicios with Consent Mode default`);
   }
+
+  const distHtmlFiles = await collectDistHtmlFiles(distDir);
+  for (const file of distHtmlFiles) {
+    const text = await fs.readFile(file, 'utf-8');
+    if (!text.includes('G-F8CLYE6SGM')) {
+      fail(`public HTML missing GA4 id: ${path.relative(distDir, file)}`);
+    }
+  }
+  ok('GA4 G-F8CLYE6SGM present on all dist HTML pages');
 
   const policySrc = await fs.readFile(
     path.join(__dirname, '../src/lib/analytics/consentPolicy.ts'),
