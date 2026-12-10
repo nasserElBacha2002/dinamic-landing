@@ -5,6 +5,18 @@ import {
   buildMeasurementPageLocation,
   buildMeasurementPagePath,
 } from '@/lib/analytics/measurementUrlSanitization';
+import { getRouteByPath } from '@/routes';
+
+/** Alineado con `NotFoundPage` / `SeoHead` para mediciones en rutas no publicadas. */
+const NOT_FOUND_MEASUREMENT_PAGE_TITLE = 'Página no encontrada | Dinamic Systems';
+
+/**
+ * Título de medición para la ruta actual (misma fuente que `toPageSeo` → `SeoHead`).
+ * No usa `document.title`: el tracker SPA puede ejecutarse antes de que `SeoHead` actualice el head.
+ */
+export function resolveMeasurementPageTitle(pathname: string): string {
+  return getRouteByPath(pathname)?.seo.title ?? NOT_FOUND_MEASUREMENT_PAGE_TITLE;
+}
 
 /** Última ruta reportada (sin hash): pathname + query sanitizado. */
 let lastReportedPath = '';

@@ -12,6 +12,7 @@ import { clearThirdPartyMeasurementCookiesBestEffort } from '@/lib/analytics/mea
 import {
   onMeasurementConsentGrantedForPageViews,
   onMeasurementConsentRevokedForPageViews,
+  resolveMeasurementPageTitle,
 } from '@/lib/analytics/spaPageView';
 
 type CookieConsentContextValue = {
@@ -53,7 +54,7 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
         }
       }
       if (next === 'measurement' && prior !== 'measurement') {
-        onMeasurementConsentGrantedForPageViews(pathname, search, document.title);
+        onMeasurementConsentGrantedForPageViews(pathname, search, resolveMeasurementPageTitle(pathname));
       }
       setPreferencesOpen(false);
     },
