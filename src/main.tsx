@@ -1,8 +1,9 @@
-import { StrictMode } from 'react';
+import { StrictMode, type ComponentType } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import AppHome from '@/AppHome';
 import { AppProviders } from '@/AppProviders';
-import App from '@/App';
+import AppShell from '@/AppShell';
 import '@mantine/core/styles.css';
 import './styles/globals.css';
 
@@ -11,18 +12,44 @@ if (!rootEl) {
   throw new Error('Root element #root not found');
 }
 
-const tree = (
-  <StrictMode>
-    <BrowserRouter>
-      <AppProviders>
-        <App />
-      </AppProviders>
-    </BrowserRouter>
-  </StrictMode>
-);
+function isHomePath(): boolean {
+  const p = window.location.pathname;
+  return p === '/' || p === '';
+}
 
-if (rootEl.hasChildNodes()) {
-  hydrateRoot(rootEl, tree);
+const root = rootEl;
+
+if (isHomePath()) {
+  const tree = (
+    <StrictMode>
+      <BrowserRouter>
+        <AppProviders>
+          <AppHome />
+        </AppProviders>
+      </BrowserRouter>
+    </StrictMode>
+  );
+  if (root.hasChildNodes()) {
+    hydrateRoot(root, tree);
+  } else {
+    createRoot(root).render(tree);
+  }
 } else {
-  createRoot(rootEl).render(tree);
+  void (async () => {
+    const initialFullApp: ComponentType = (await import('@/AppFull')).default;
+    const tree = (
+      <StrictMode>
+        <BrowserRouter>
+          <AppProviders>
+            <AppShell initialFullApp={initialFullApp} />
+          </AppProviders>
+        </BrowserRouter>
+      </StrictMode>
+    );
+    if (root.hasChildNodes()) {
+      hydrateRoot(root, tree);
+    } else {
+      createRoot(root).render(tree);
+    }
+  })();
 }

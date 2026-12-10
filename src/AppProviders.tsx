@@ -1,7 +1,6 @@
 import { MantineProvider } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
 import { type ReactNode, useEffect, useState } from 'react';
-import App from '@/App';
 import { CookieConsentBanner } from '@/components/consent/CookieConsentBanner';
 import { CookieConsentProvider } from '@/components/consent/CookieConsentContext';
 import { CookiePreferencesPanel } from '@/components/consent/CookiePreferencesPanel';
@@ -36,7 +35,7 @@ export function AppProviders({ children }: AppProvidersProps) {
         <CookieConsentBanner />
         <CookiePreferencesPanel />
         <AnalyticsBootstrap />
-        {children ?? <App />}
+        {children}
       </CookieConsentProvider>
     </MantineProvider>
   );
