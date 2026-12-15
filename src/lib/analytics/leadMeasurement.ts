@@ -99,8 +99,9 @@ export function emitGenerateLeadForConfirmedSubmission(payload: ConfirmedLeadPay
       parameters.localidad = locality;
     }
     persistDedupeId(payload.submissionId);
-    pushGa4Event('generate_lead', parameters);
-    if (isGtmEnabled()) pushDataLayer({ event: 'generate_lead', ...parameters });
+    // GTM also observes gtag event commands on this dataLayer. A second push duplicates Ads.
+    const emitted = pushGa4Event('generate_lead', parameters);
+    if (!emitted && isGtmEnabled()) pushDataLayer({ event: 'generate_lead', ...parameters });
     return true;
   } catch {
     return false;

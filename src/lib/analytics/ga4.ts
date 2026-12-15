@@ -9,13 +9,14 @@ export function isGa4Enabled(): boolean {
   return Boolean(getGa4MeasurementId());
 }
 
-export function pushGa4Event(event: string, parameters: Record<string, unknown>): void {
+export function pushGa4Event(event: string, parameters: Record<string, unknown>): boolean {
   const measurementId = getGa4MeasurementId();
-  if (!measurementId || !shouldEmitCommercialMeasurementEvents() || typeof window === 'undefined') return;
+  if (!measurementId || !shouldEmitCommercialMeasurementEvents() || typeof window === 'undefined' || typeof window.gtag !== 'function') return false;
   try {
-    window.gtag?.('event', event, { ...parameters, send_to: measurementId });
+    window.gtag('event', event, { ...parameters, send_to: measurementId });
+    return true;
   } catch {
-    // Measurement is best-effort.
+    return false;
   }
 }
 

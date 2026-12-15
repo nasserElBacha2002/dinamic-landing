@@ -67,7 +67,9 @@ async function countDataLayerEvent(page: Page, eventName: string): Promise<numbe
         if (Array.isArray(entry) && (entry[0] === 'consent' || entry[0] === 'set')) return false;
         if (Array.isArray(entry) && typeof entry[0] === 'string' && entry[0] !== 'event') return false;
         if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
-          return (entry as Record<string, unknown>).event === name;
+          const command = entry as ArrayLike<unknown>;
+          return (entry as Record<string, unknown>).event === name ||
+            (command[0] === 'event' && command[1] === name);
         }
         return Array.isArray(entry) && entry[0] === 'event' && entry[1] === name;
       }).length;
@@ -164,9 +166,15 @@ async function expectConsentState(page: Page, command: 'default' | 'update', gra
 async function readGenerateLeadPayloads(page: Page): Promise<Record<string, unknown>[]> {
   return page.evaluate(() => {
     const w = window as unknown as { __dlEvents?: unknown[] };
-    return (w.__dlEvents ?? []).filter(
-      (entry) => entry && typeof entry === 'object' && !Array.isArray(entry) && (entry as Record<string, unknown>).event === 'generate_lead',
-    ) as Record<string, unknown>[];
+    return (w.__dlEvents ?? []).flatMap((entry) => {
+      if (!entry || typeof entry !== 'object') return [];
+      const command = entry as ArrayLike<unknown>;
+      if (command[0] === 'event' && command[1] === 'generate_lead') {
+        return [{ event: 'generate_lead', ...(command[2] as Record<string, unknown>) }];
+      }
+      return (entry as Record<string, unknown>).event === 'generate_lead'
+        ? [entry as Record<string, unknown>] : [];
+    });
   });
 }
 
@@ -175,7 +183,7 @@ async function assertGenerateLeadHasNoPersonalData(page: Page, secrets: string[]
   expect(leads.length).toBeGreaterThan(0);
   const allowed = ['event', 'form_id', 'lead_type', 'page_type', 'transaction_id', 'operation_type', 'event_id', 'brand', 'cta_location', 'page_path', 'value', 'currency'];
   for (const lead of leads) {
-    expect(Object.keys(lead).sort()).toEqual([...allowed].sort());
+    expect(Object.keys(lead).filter((key) => key !== 'send_to').sort()).toEqual([...allowed].sort());
     const serialized = JSON.stringify(lead);
     for (const secret of secrets) {
       expect(serialized).not.toContain(secret);
