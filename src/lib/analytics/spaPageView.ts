@@ -74,19 +74,11 @@ export function onMeasurementConsentGrantedForPageViews(pathname: string, search
     if (value && !query.has(key)) query.set(key, value);
   }
   lastReportedPath = routeKey(pathname, search);
-  pushGa4PageView(pathname, title, buildMeasurementPageLocation(pathname, query.toString()));
-  if (isGtmEnabled() && shouldEmitCommercialMeasurementEvents()) {
-    try {
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({
-        event: 'spa_page_view',
-        page_path: routeKey(pathname, search),
-        page_title: title,
-        page_location: buildMeasurementPageLocation(pathname, query.toString()),
-      });
-    } catch {
-      // Measurement remains best-effort.
-    }
+  if (!shouldEmitCommercialMeasurementEvents()) return;
+  try {
+    pushEvent(pathname, query.toString(), title);
+  } catch {
+    // Measurement remains best-effort.
   }
 }
 

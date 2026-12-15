@@ -1,6 +1,5 @@
 import { shouldEmitCommercialMeasurementEvents } from '@/lib/analytics/consentPolicy';
 import { ADS_CONVERSIONS } from '@/lib/analytics/conversionConfig';
-import { isGa4Enabled, pushGa4Event } from '@/lib/analytics/ga4';
 import { getRouteByPath } from '@/routes';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
 
@@ -76,7 +75,7 @@ function pushDataLayer(payload: Record<string, unknown>): void {
 export function emitGenerateLeadForConfirmedSubmission(payload: ConfirmedLeadPayload): boolean {
   if (!payload.submissionId) return false;
   if (wasEmitted(payload.submissionId)) return false;
-  if ((!isGtmEnabled() && !isGa4Enabled()) || !shouldEmitCommercialMeasurementEvents()) return false;
+  if (!isGtmEnabled() || !shouldEmitCommercialMeasurementEvents()) return false;
 
   try {
     const { value, currency } = ADS_CONVERSIONS.leadFormPrimary;
@@ -99,9 +98,8 @@ export function emitGenerateLeadForConfirmedSubmission(payload: ConfirmedLeadPay
       parameters.localidad = locality;
     }
     persistDedupeId(payload.submissionId);
-    // GTM also observes gtag event commands on this dataLayer. A second push duplicates Ads.
-    const emitted = pushGa4Event('generate_lead', parameters);
-    if (!emitted && isGtmEnabled()) pushDataLayer({ event: 'generate_lead', ...parameters });
+    // GTM routes the form conversion from this event. A parallel gtag command would retrigger it.
+    pushDataLayer({ event: 'generate_lead', ...parameters });
     return true;
   } catch {
     return false;

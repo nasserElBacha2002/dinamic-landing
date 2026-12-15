@@ -5,10 +5,7 @@ const conversionValue = { value: 1, currency: 'ARS' } as const;
 
 export const ADS_CONVERSIONS = {
   // GTM-N7NS8Z47 owns the primary conversion triggered by generate_lead.
-  leadFormPrimary: {
-    sendTo: `${GOOGLE_ADS_ID}/feZtCO_D7bcdEJmQrJhF`,
-    ...conversionValue,
-  },
+  leadFormPrimary: conversionValue,
   whatsappClick: {
     sendTo: `${GOOGLE_ADS_ID}/54ykCMvhqMwdEJmQrJhF`,
     ...conversionValue,
