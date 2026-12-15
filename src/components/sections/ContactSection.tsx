@@ -10,7 +10,6 @@ import {
   Select,
   Stack,
   Text,
-  Textarea,
   TextInput,
   ThemeIcon,
   rem,
@@ -18,17 +17,12 @@ import {
 import { notifications } from '@mantine/notifications';
 import { IconListNumbers, IconMail, IconMapPin, IconPhone } from '@tabler/icons-react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId, useRef } from 'react';
+import { type ReactNode, useId, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, type SubmitErrorHandler, useForm } from 'react-hook-form';
 import { MotionFadeIn } from '@/components/animations/MotionFadeIn';
 import { motionDuration } from '@/components/animations/variants';
-import type { ContactFormValues } from '@/lib/contactFormSchema';
-import {
-  contactFormSchema,
-  operationActiveDuringCountLabels,
-  operationActiveDuringCountValues,
-} from '@/lib/contactFormSchema';
+import { contactFormSchema, type ContactFormInput, type ContactFormValues } from '@/lib/contactFormSchema';
 import {
   ContactSubmissionError,
   isContactSubmissionCommerciallySuccessful,
@@ -43,23 +37,17 @@ import { operationTypes } from '@/types/content';
 import { contentMaxWidth } from '@/theme/theme';
 
 const selectData = operationTypes.map((v) => ({ value: v, label: v }));
-const operationActiveData = [
-  { value: '', label: 'Sin indicar' },
-  ...operationActiveDuringCountValues.map((value) => ({
-    value,
-    label: operationActiveDuringCountLabels[value],
-  })),
-];
+const fields = ['fullName', 'company', 'email', 'phone', 'operation'] as const;
 
-const emptyFormValues: ContactFormValues = {
+const emptyFormValues: ContactFormInput = {
   fullName: '',
   company: '',
   email: '',
   phone: '',
-  operation: operationTypes[0],
+  operation: '',
   locality: '',
   operationActiveDuringCount: '',
-  message: '',
+  message: '(Formulario reducido: sin mensaje del usuario)',
   honeypot: '',
 };
 
@@ -73,13 +61,14 @@ type ContactSectionProps = {
   /** Oculta la dirección de oficinas (p. ej. landings GEO sin referencia a CABA). */
   showOfficeAddress?: boolean;
   localityPlaceholder?: string;
+  beforeForm?: ReactNode;
   inventoryEvaluation?: boolean;
 };
 
 export function ContactSection({
   showOfficeAddress = true,
   inventoryEvaluation = false,
-  localityPlaceholder = 'Ej.: CABA, Córdoba, Rosario',
+  beforeForm,
 }: ContactSectionProps = {}) {
   const formStartedRef = useRef(false);
   const submitInFlightRef = useRef(false);
@@ -94,7 +83,7 @@ export function ContactSection({
     formState: { errors, isSubmitting },
     reset,
     setFocus,
-  } = useForm<ContactFormValues>({
+  } = useForm<ContactFormInput, unknown, ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
     defaultValues: emptyFormValues,
   });
@@ -123,9 +112,6 @@ export function ContactSection({
           operationType: data.operation,
           pagePath: location.pathname,
           inventoryEvaluation,
-          locality: [data.fullName, data.company].some((value) =>
-            value.trim().toLowerCase() === data.locality.trim().toLowerCase(),
-          ) ? undefined : data.locality,
         });
       }
     } catch {
@@ -154,9 +140,7 @@ export function ContactSection({
         message: `${errorMessage} También podés escribirnos a info@dinamicsystems.com.`,
         color: 'red',
       });
-      const firstError = (['fullName', 'company', 'email', 'phone', 'operation', 'locality', 'message'] as const).find(
-        (key) => errors[key],
-      );
+      const firstError = fields.find((key) => errors[key]);
       if (firstError) setFocus(firstError);
       else setFocus('fullName');
       submitInFlightRef.current = false;
@@ -190,11 +174,9 @@ export function ContactSection({
     submitInFlightRef.current = false;
   };
 
-  const onInvalid = () => {
+  const onInvalid: SubmitErrorHandler<ContactFormInput> = (validationErrors) => {
     announceStatus('Revisá los campos marcados antes de enviar la solicitud.');
-    const firstError = (['fullName', 'company', 'email', 'phone', 'operation', 'locality', 'message'] as const).find(
-      (key) => errors[key],
-    );
+    const firstError = fields.find((key) => validationErrors[key]);
     if (firstError) setFocus(firstError);
   };
 
@@ -213,6 +195,7 @@ export function ContactSection({
       pb={{ base: '4rem', md: '5rem' }}
     >
       <Container size="xl" px={{ base: 'md', md: 'xl' }} maw={contentMaxWidth}>
+        {beforeForm}
         <Grid gutter={{ base: 'xl', lg: '3rem' }}>
           <Grid.Col span={{ base: 12, lg: 5 }}>
             <MotionFadeIn direction="left" duration={motionDuration.section}>
@@ -346,12 +329,14 @@ export function ContactSection({
                     c="dimmed"
                     style={{ outline: 'none', minHeight: rem(20) }}
                   />
+                  <Text fz="sm" c="dimmed">* Obligatorios</Text>
                   {/* type="hidden" evita autofill en inputs de texto ocultos (el honeypot en JSON es `botTrap`). */}
                   <input type="hidden" tabIndex={-1} autoComplete="off" aria-hidden="true" {...register('honeypot')} />
                   <Grid gutter="lg">
                     <Grid.Col span={{ base: 12, md: 6 }}>
                       <TextInput
-                        label="Nombre completo"
+                        label="Nombre"
+                        required
                         placeholder="Ej: Juan Pérez"
                         autoComplete="name"
                         error={errors.fullName?.message}
@@ -361,6 +346,7 @@ export function ContactSection({
                     <Grid.Col span={{ base: 12, md: 6 }}>
                       <TextInput
                         label="Empresa"
+                        required
                         placeholder="Nombre de su organización"
                         autoComplete="organization"
                         error={errors.company?.message}
@@ -371,7 +357,8 @@ export function ContactSection({
                   <Grid gutter="lg">
                     <Grid.Col span={{ base: 12, md: 6 }}>
                       <TextInput
-                        label="Email profesional"
+                        label="Email"
+                        required
                         placeholder="email@empresa.com"
                         type="email"
                         autoComplete="email"
@@ -383,6 +370,7 @@ export function ContactSection({
                     <Grid.Col span={{ base: 12, md: 6 }}>
                       <TextInput
                         label="Teléfono"
+                        required
                         placeholder="+54 …"
                         type="tel"
                         autoComplete="tel"
@@ -398,53 +386,17 @@ export function ContactSection({
                     render={({ field }) => (
                       <Select
                         label="Tipo de operación"
+                        required
+                        placeholder="Elegí una opción"
                         data={selectData}
                         error={errors.operation?.message}
-                        value={field.value}
-                        onChange={field.onChange}
+                        value={field.value || null}
+                        onChange={(value) => field.onChange(value ?? '')}
                         onBlur={field.onBlur}
                         name={field.name}
                         ref={field.ref}
                       />
                     )}
-                  />
-                  <Grid gutter="lg">
-                    <Grid.Col span={{ base: 12, md: 6 }}>
-                      <TextInput
-                        label="Localidad o provincia"
-                        placeholder={localityPlaceholder}
-                        description="Opcional"
-                        autoComplete="address-level1"
-                        error={errors.locality?.message}
-                        {...register('locality')}
-                      />
-                    </Grid.Col>
-                    <Grid.Col span={{ base: 12, md: 6 }}>
-                      <Controller
-                        name="operationActiveDuringCount"
-                        control={control}
-                        render={({ field }) => (
-                          <Select
-                            label="¿La operación debe continuar durante el conteo?"
-                            description="Opcional"
-                            data={operationActiveData}
-                            clearable
-                            value={field.value || null}
-                            onChange={(value) => field.onChange(value ?? '')}
-                            onBlur={field.onBlur}
-                            name={field.name}
-                            ref={field.ref}
-                            error={errors.operationActiveDuringCount?.message}
-                          />
-                        )}
-                      />
-                    </Grid.Col>
-                  </Grid>
-                  <Textarea
-                    label="Mensaje"
-                    placeholder="Contanos qué tipo de mercadería almacenan, el volumen aproximado, cómo está organizado el depósito y cuándo necesitan realizar el inventario."
-                    error={errors.message?.message}
-                    {...register('message')}
                   />
                   <Text id={privacyNoteId} fz="sm" c="dimmed" fw={500}>
                     Usaremos estos datos únicamente para responder tu consulta.

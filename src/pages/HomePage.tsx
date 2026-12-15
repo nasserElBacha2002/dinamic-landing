@@ -1,4 +1,5 @@
 import { AboutSection } from '@/components/sections/AboutSection';
+import { BeforeEvaluation } from '@/components/sections/BeforeEvaluation';
 import { ClientsSection } from '@/components/sections/ClientsSection';
 import { ContactSection } from '@/components/sections/ContactSection';
 import { CtaSection } from '@/components/sections/CtaSection';
@@ -35,7 +36,7 @@ export function HomePage() {
       <ClientsSection />
       <ExplorePagesSection />
       <CtaSection />
-      <ContactSection />
+      <ContactSection beforeForm={<BeforeEvaluation />} />
     </>
   );
 }

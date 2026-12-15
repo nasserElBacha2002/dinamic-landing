@@ -1,3 +1,4 @@
+import { EVALUATION_CTA_LABEL } from '@/content/evaluationCta';
 import { Box, Container, Grid, Group, Text, rem } from '@mantine/core';
 import {
   IconChartArcs,
@@ -98,7 +99,7 @@ export function HeroSection() {
                 fz="lg"
                 className="ds-header-cta"
               >
-                Solicitar evaluación de inventario
+                {EVALUATION_CTA_LABEL}
               </BrandButton>
               <BrandButton
                 component="a"

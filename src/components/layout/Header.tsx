@@ -1,3 +1,4 @@
+import { EVALUATION_CTA_LABEL } from '@/content/evaluationCta';
 import { Anchor, Burger, Drawer, Group, Menu, Stack, Text, rem } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconChevronDown } from '@tabler/icons-react';
@@ -207,7 +208,7 @@ export function Header() {
             radius="xl"
             className="ds-focus-ring ds-header-cta"
           >
-            Contacto
+            {EVALUATION_CTA_LABEL}
           </BrandButton>
           <Burger opened={opened} onClick={toggle} hiddenFrom="lg" aria-label="Abrir menú" />
         </Group>
@@ -241,7 +242,7 @@ export function Header() {
             </>
           ) : null}
           <BrandButton component="a" href="/#contacto" fullWidth onClick={close} className="ds-header-cta">
-            Contacto
+            {EVALUATION_CTA_LABEL}
           </BrandButton>
         </Stack>
       </Drawer>

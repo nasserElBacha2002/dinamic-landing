@@ -1,3 +1,4 @@
+import { EVALUATION_CTA_LABEL } from '@/content/evaluationCta';
 import { Box, Container, Stack, Text, rem } from '@mantine/core';
 import { MotionFadeIn } from '@/components/animations/MotionFadeIn';
 import { motionDuration } from '@/components/animations/variants';
@@ -40,7 +41,7 @@ export function CtaSection({ contactHref = '#contacto' }: { contactHref?: string
               className="ds-focus-ring ds-header-cta"
               style={{ letterSpacing: '0.18em' }}
             >
-              Solicitar evaluación de inventario
+              {EVALUATION_CTA_LABEL}
             </BrandButton>
           </MotionFadeIn>
         </Stack>

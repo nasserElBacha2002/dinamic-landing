@@ -121,11 +121,12 @@ async function getSpaPageViewPayloads(page: Page): Promise<Record<string, unknow
 }
 
 async function fillMinimalContact(page: Page) {
-  await page.locator('#contacto').getByLabel('Nombre completo').fill('Prueba QA');
+  await page.locator('#contacto').getByLabel('Nombre').fill('Prueba QA');
   await page.locator('#contacto').getByLabel('Empresa').fill('Empresa Test');
-  await page.locator('#contacto').getByLabel('Email profesional').fill('qa-secret@example.com');
+  await page.locator('#contacto').getByLabel('Email').fill('qa-secret@example.com');
   await page.locator('#contacto').getByLabel('Teléfono').fill('+54 11 0000 0000');
-  await page.locator('#contacto').getByLabel('Mensaje', { exact: true }).fill('Mensaje de prueba sin PII sensible.');
+  await page.locator('#contacto').getByLabel('Tipo de operación').click();
+  await page.getByRole('option', { name: 'Retail / Tiendas' }).click();
 }
 
 async function readConsentCommands(page: Page): Promise<{ command: string; state: Record<string, string> }[]> {
@@ -229,7 +230,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await expect(page.getByText('Solicitud enviada')).toBeVisible({ timeout: 8000 });
     expect(await dlGenerateLeadCount(page)).toBe(1);
     expect(await countDataLayerEvent(page, 'contact_form_success')).toBe(1);
-    const secrets = ['Prueba QA', 'Empresa Test', '+54 11 0000 0000', 'Mensaje de prueba sin PII sensible.'];
+    const secrets = ['Prueba QA', 'Empresa Test', '+54 11 0000 0000', '(Formulario reducido: sin mensaje del usuario)'];
     await assertNoPiiInDataLayer(page, secrets);
     await assertGenerateLeadHasNoPersonalData(page, secrets);
   });
@@ -251,7 +252,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await expect(page.getByText('Solicitud enviada')).toBeVisible({ timeout: 8000 });
     expect(await dlGenerateLeadCount(page)).toBe(1);
     expect(await countDataLayerEvent(page, 'contact_form_success')).toBe(1);
-    const secrets = ['Prueba QA', 'Empresa Test', '+54 11 0000 0000', 'Mensaje de prueba sin PII sensible.'];
+    const secrets = ['Prueba QA', 'Empresa Test', '+54 11 0000 0000', '(Formulario reducido: sin mensaje del usuario)'];
     await assertNoPiiInDataLayer(page, secrets);
     await assertGenerateLeadHasNoPersonalData(page, secrets);
   });
@@ -284,7 +285,7 @@ test.describe('DIN-520 measurement isolation', () => {
       'Prueba QA',
       'Empresa Test',
       '+54 11 0000 0000',
-      'Mensaje de prueba sin PII sensible.',
+      '(Formulario reducido: sin mensaje del usuario)',
     ]);
   });
 
@@ -442,7 +443,7 @@ test.describe('DIN-520 measurement isolation', () => {
       'Prueba QA',
       'Empresa Test',
       '+54 11 0000 0000',
-      'Mensaje de prueba sin PII sensible.',
+      '(Formulario reducido: sin mensaje del usuario)',
     ]);
   });
 
@@ -706,7 +707,7 @@ test('DIN-667 pushes one inventory lead object for GTM and keeps click conversio
     await route.fulfill({ json: { ok: true, leadRecorded: true, submissionId: UUID_LEAD } });
   });
   await page.goto('/servicios/inventarios-fisicos/?gclid=TEST_X&utm_source=google');
-  await expect(page.getByRole('link', { name: 'Solicitá una evaluación', exact: true })).toHaveAttribute('href', '#contacto');
+  await expect(page.locator('main').getByRole('link', { name: 'Solicitá una evaluación', exact: true })).toHaveAttribute('href', '#contacto');
   await fillMinimalContact(page);
   await page.locator('#contacto button[type="submit"]').click();
   await expect(page.getByText('Solicitud enviada')).toBeVisible();
