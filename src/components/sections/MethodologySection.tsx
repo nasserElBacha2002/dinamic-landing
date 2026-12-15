@@ -1,5 +1,6 @@
-import { Box, Card, Container, SimpleGrid, Text, rem } from '@mantine/core';
+import { Anchor, Box, Card, Container, Group, SimpleGrid, Text, rem } from '@mantine/core';
 import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { MotionFadeIn } from '@/components/animations/MotionFadeIn';
 import { MotionSection } from '@/components/animations/MotionSection';
 import { lineReveal, motionDuration, motionEaseOut } from '@/components/animations/variants';
@@ -108,6 +109,11 @@ export function MethodologySection() {
             </SimpleGrid>
           </Box>
         </MotionSection>
+        <Group justify="center" mt="xl">
+          <Anchor component={Link} to="/servicios/inventarios-fisicos/">Servicio de inventarios físicos</Anchor>
+          <Anchor component={Link} to="/industrias/depositos-centros-distribucion/">Inventarios para depósitos</Anchor>
+          <Anchor component={Link} to="/recursos/como-reducir-diferencias-de-stock/">Cómo reducir diferencias de stock</Anchor>
+        </Group>
       </Container>
     </Box>
   );
