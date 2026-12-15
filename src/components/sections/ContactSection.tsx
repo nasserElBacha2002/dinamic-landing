@@ -410,6 +410,7 @@ export function ContactSection({
                     tt="uppercase"
                     fz="sm"
                     className="ds-focus-ring ds-submit-cta"
+                    styles={{ label: { whiteSpace: 'normal', textAlign: 'center' } }}
                     style={{ letterSpacing: '0.16em' }}
                   >
                     Enviar solicitud de evaluación
