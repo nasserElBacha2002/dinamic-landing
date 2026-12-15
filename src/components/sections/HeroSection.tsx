@@ -61,13 +61,13 @@ export function HeroSection() {
         className={heroClasses.heroContent}
         size="xl"
         w="100%"
-        py={{ base: '3rem', md: '5rem' }}
+        py={{ base: '1rem', md: '5rem' }}
         maw={wideMaxWidth}
         px={{ base: 'md', md: 'xl' }}
       >
         <Grid gutter={{ base: 'lg', lg: '3rem' }} align="center">
           <Grid.Col span={{ base: 12, lg: 7 }}>
-            <Group gap="sm" mb="xl">
+            <Group visibleFrom="sm" gap="sm" mb={{ base: 'xs', md: 'xl' }}>
               <Box w={32} h={3} bg="brand.6" style={{ borderRadius: 2 }} />
               <Text tt="uppercase" fw={800} size="sm" c="dimmed" style={{ letterSpacing: '0.2em' }}>
                 Inventarios físicos para empresas en Argentina
@@ -75,26 +75,25 @@ export function HeroSection() {
             </Group>
             <Text
               component="h1"
-              fz={{ base: rem(36), sm: rem(48), md: rem(58) }}
+              fz={{ base: rem(29), sm: rem(48), md: rem(58) }}
               fw={800}
               lh={1.08}
               c="gray.9"
-              mb="xl"
+              mb={{ base: 'xs', md: 'xl' }}
               style={{ fontFamily: 'Plus Jakarta Sans, Inter, sans-serif', letterSpacing: '-0.03em' }}
             >
               Inventarios físicos para depósitos, retail y operaciones logísticas
             </Text>
-            <Text fz={{ base: 'md', md: 'xl' }} c="dimmed" maw={rem(640)} fw={500} lh={1.7} mb="xl">
-              Dinamic Systems es una empresa argentina especializada en la planificación y ejecución de inventarios
-              físicos. Realizamos conteos de mercadería, control por ubicación, reconteos y revisión de diferencias en
-              depósitos, centros de distribución, locales y operaciones logísticas.
+            <Text fz={{ base: 'md', md: 'xl' }} c="dimmed" maw={rem(640)} fw={500} lh={1.5} mb="sm">
+              Somos Dinamic Systems, una empresa argentina de inventarios físicos. Planificamos y ejecutamos conteos,
+              reconteos y revisiones de stock por ubicación.
             </Text>
-            <Group gap="lg" wrap="wrap">
+            <Group gap="xs" wrap="wrap">
               <BrandButton
                 component="a"
                 href="#contacto"
                 size="lg"
-                h={rem(56)}
+                h={{ base: rem(44), md: rem(56) }}
                 px="xl"
                 fz="lg"
                 className="ds-header-cta"
@@ -107,7 +106,7 @@ export function HeroSection() {
                 variant="outline"
                 color="cyan"
                 size="lg"
-                h={rem(56)}
+                h={{ base: rem(44), md: rem(56) }}
                 px="xl"
                 fz="lg"
                 className="ds-focus-ring"

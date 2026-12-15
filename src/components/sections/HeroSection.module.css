@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   background: #ffffff;
-  min-height: min(90vh, 900px);
+  min-height: min(74vh, 830px);
 }
 
 .heroBackground {
@@ -100,7 +100,7 @@
 /* Mobile: decorative image, copy-first readability */
 @media (max-width: 47.99em) {
   .heroRoot {
-    min-height: min(88vh, 820px);
+    min-height: 0;
   }
 
   .heroImg {

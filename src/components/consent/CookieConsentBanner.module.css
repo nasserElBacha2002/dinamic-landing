@@ -1,0 +1,35 @@
+.banner {
+  padding: 1rem;
+}
+
+.panel {
+  padding: 1rem;
+}
+
+.copy {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+:global(html:has(.ds-cookie-consent)) {
+  scroll-padding-bottom: 10rem;
+}
+
+:global(body:has(.ds-cookie-consent)) {
+  padding-bottom: 10rem;
+}
+
+@media (max-width: 47.99em) {
+  .banner,
+  .panel {
+    padding: 0.5rem;
+  }
+
+  .copy {
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    max-height: 4.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
