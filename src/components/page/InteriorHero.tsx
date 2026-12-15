@@ -1,9 +1,10 @@
-import { Box, Container, Group, Text, rem } from '@mantine/core';
+import { Anchor, Box, Container, Group, Text, rem } from '@mantine/core';
 import { BrandButton } from '@/components/ui/BrandButton';
 import { appHeaderHeightPx, contentMaxWidth } from '@/theme/theme';
 
 type InteriorHeroProps = {
   eyebrow?: string;
+  whatsappHref?: string;
   title: string;
   summary: string;
   primaryCta?: {
@@ -12,7 +13,7 @@ type InteriorHeroProps = {
   };
 };
 
-export function InteriorHero({ eyebrow, title, summary, primaryCta }: InteriorHeroProps) {
+export function InteriorHero({ eyebrow, title, summary, primaryCta, whatsappHref }: InteriorHeroProps) {
   return (
     <Box
       component="header"
@@ -49,6 +50,11 @@ export function InteriorHero({ eyebrow, title, summary, primaryCta }: InteriorHe
               {primaryCta.label}
             </BrandButton>
           </Group>
+        ) : null}
+        {whatsappHref ? (
+          <Anchor href={whatsappHref} target="_blank" rel="noopener noreferrer" data-cta-location="hero" size="sm" mt="sm" display="inline-block">
+            Consultá por WhatsApp
+          </Anchor>
         ) : null}
       </Container>
     </Box>

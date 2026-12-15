@@ -1,3 +1,4 @@
+import { CONTACT_PHONE } from '@/lib/contactLinks';
 import { SITE_ORIGIN } from '@/seo/site';
 
 /**
@@ -21,7 +22,7 @@ export function buildOrganizationNode(): Record<string, unknown> {
     description:
       'Empresa argentina especializada en la planificación y ejecución de inventarios físicos para depósitos, centros de distribución, retail y operaciones logísticas.',
     email: 'info@dinamicsystems.com',
-    telephone: '+54-11-4426-3813',
+    telephone: CONTACT_PHONE.replaceAll(' ', '-'),
     address: {
       '@type': 'PostalAddress',
       streetAddress: 'Av. Rivadavia 4975',
@@ -37,7 +38,7 @@ export function buildOrganizationNode(): Record<string, unknown> {
         '@type': 'ContactPoint',
         contactType: 'sales',
         email: 'info@dinamicsystems.com',
-        telephone: '+54-11-4426-3813',
+        telephone: CONTACT_PHONE.replaceAll(' ', '-'),
         availableLanguage: ['Spanish'],
       },
     ],

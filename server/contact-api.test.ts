@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, test } from 'node:test';
 import request from 'supertest';
+import { contactApiBodySchema } from './schemas/contactSchema.js';
 import { createApp } from './createApp.js';
 import { resetMailTransporterForTests } from './mailer.js';
 import { resetRateLimitStoreForTests } from './rateLimit.js';
@@ -89,6 +90,30 @@ describe('contact API', () => {
       assert.equal(res.body.ok, true);
       assert.equal(res.body.leadRecorded, true);
       assert.ok(res.body.submissionId);
+    });
+  });
+
+  test('campaign attribution survives API parsing without sensitive query data', async () => {
+    const payload = {
+      ...validPayload,
+      attribution: {
+        utm_source: ' google ',
+        utm_campaign: 'test\r\ncampaign',
+        utm_content: 'reach person%40example.com',
+        utm_term: '+54 11 5555-5555',
+        gclid: 'TEST_X',
+        landing_page: '/servicios/inventarios-fisicos/?email=person@example.com',
+        unknown: 'ignored',
+      },
+    };
+    assert.deepEqual(contactApiBodySchema.parse(payload).attribution, {
+      utm_source: 'google',
+      utm_campaign: 'testcampaign',
+      gclid: 'TEST_X',
+      landing_page: '/servicios/inventarios-fisicos/?utm_source=google&utm_campaign=testcampaign&gclid=TEST_X',
+    });
+    await withJsonSmtpEnv(async () => {
+      await request(createApp({ isProduction: false })).post('/api/contact').send(payload).expect(200);
     });
   });
 

@@ -36,6 +36,7 @@ import {
   submitContactConsultation,
   type ContactSubmissionResult,
 } from '@/lib/submitContactConsultation';
+import { CONTACT_PHONE, CONTACT_TEL, CONTACT_WHATSAPP } from '@/lib/contactLinks';
 import { trackEvent } from '@/lib/analytics/events';
 import { emitGenerateLeadForConfirmedSubmission } from '@/lib/analytics/leadMeasurement';
 import { operationTypes } from '@/types/content';
@@ -72,10 +73,12 @@ type ContactSectionProps = {
   /** Oculta la dirección de oficinas (p. ej. landings GEO sin referencia a CABA). */
   showOfficeAddress?: boolean;
   localityPlaceholder?: string;
+  inventoryEvaluation?: boolean;
 };
 
 export function ContactSection({
   showOfficeAddress = true,
+  inventoryEvaluation = false,
   localityPlaceholder = 'Ej.: CABA, Córdoba, Rosario',
 }: ContactSectionProps = {}) {
   const formStartedRef = useRef(false);
@@ -118,6 +121,11 @@ export function ContactSection({
           submissionId: result.submissionId,
           pageType: resolvePageType(location.pathname),
           operationType: data.operation,
+          pagePath: location.pathname,
+          inventoryEvaluation,
+          locality: [data.fullName, data.company].some((value) =>
+            value.trim().toLowerCase() === data.locality.trim().toLowerCase(),
+          ) ? undefined : data.locality,
         });
       }
     } catch {
@@ -250,15 +258,21 @@ export function ContactSection({
                       Teléfono
                     </Text>
                     <Anchor
-                      href="tel:+541144263813"
+                      href={CONTACT_TEL}
+                      data-cta-location="form"
                       fw={800}
                       fz="lg"
                       c="gray.9"
                       underline="hover"
                       onClick={() => trackEvent('contact_phone_clicked')}
                     >
-                      +54 11 4426 3813
+                      {CONTACT_PHONE}
                     </Anchor>
+                    {inventoryEvaluation ? (
+                      <Anchor href={CONTACT_WHATSAPP} target="_blank" rel="noopener noreferrer" data-cta-location="form" size="sm" display="block">
+                        Consultá por WhatsApp
+                      </Anchor>
+                    ) : null}
                   </Box>
                 </Group>
 

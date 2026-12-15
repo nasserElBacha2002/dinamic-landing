@@ -96,9 +96,9 @@ export const inventariosFisicosContent: ServicePageContent = {
     },
   ],
   cta: {
-    title: 'Pedí tu presupuesto',
+    title: 'Solicitá una evaluación',
     description: 'Completá el formulario con datos de tu operación y te respondemos con una evaluación.',
-    primaryLabel: 'Pedí tu presupuesto',
+    primaryLabel: 'Solicitá una evaluación',
     primaryTo: '#contacto',
   },
 };

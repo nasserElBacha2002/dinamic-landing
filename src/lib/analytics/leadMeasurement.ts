@@ -1,4 +1,7 @@
 import { shouldEmitCommercialMeasurementEvents } from '@/lib/analytics/consentPolicy';
+import { ADS_CONVERSIONS } from '@/lib/analytics/conversionConfig';
+import { isGa4Enabled, pushGa4Event } from '@/lib/analytics/ga4';
+import { getRouteByPath } from '@/routes';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
 
 /**
@@ -20,6 +23,9 @@ export type ConfirmedLeadPayload = {
   formId?: typeof CONTACT_FORM_ID;
   pageType: string;
   operationType?: string;
+  pagePath?: string;
+  inventoryEvaluation?: boolean;
+  locality?: string;
 };
 
 type StoredDedupe = { ids: string[] };
@@ -70,21 +76,31 @@ function pushDataLayer(payload: Record<string, unknown>): void {
 export function emitGenerateLeadForConfirmedSubmission(payload: ConfirmedLeadPayload): boolean {
   if (!payload.submissionId) return false;
   if (wasEmitted(payload.submissionId)) return false;
-  if (!isGtmEnabled() || !shouldEmitCommercialMeasurementEvents()) return false;
+  if ((!isGtmEnabled() && !isGa4Enabled()) || !shouldEmitCommercialMeasurementEvents()) return false;
 
   try {
-    const dataLayerPayload: Record<string, unknown> = {
-      event: 'generate_lead',
-      form_id: payload.formId ?? CONTACT_FORM_ID,
-      lead_type: 'contact_form',
+    const { value, currency } = ADS_CONVERSIONS.leadFormPrimary;
+    const parameters: Record<string, unknown> = {
+      brand: 'systems',
+      cta_location: 'form',
+      page_path: getRouteByPath(payload.pagePath ?? '')?.path ?? '/404.html',
+      event_id: payload.submissionId,
+      value,
+      currency,
+      form_id: payload.inventoryEvaluation ? 'evaluacion_inventarios' : payload.formId ?? CONTACT_FORM_ID,
+      lead_type: payload.inventoryEvaluation ? 'evaluacion' : 'contact_form',
       page_type: payload.pageType,
       transaction_id: payload.submissionId,
     };
     const op = payload.operationType?.trim();
-    if (op) dataLayerPayload.operation_type = op;
-
-    pushDataLayer(dataLayerPayload);
+    if (op) parameters.operation_type = op;
+    const locality = payload.locality?.trim();
+    if (payload.inventoryEvaluation && locality && /^[\p{L}\p{M} .,'’()-]{2,120}$/u.test(locality)) {
+      parameters.localidad = locality;
+    }
     persistDedupeId(payload.submissionId);
+    pushGa4Event('generate_lead', parameters);
+    if (isGtmEnabled()) pushDataLayer({ event: 'generate_lead', ...parameters });
     return true;
   } catch {
     return false;
