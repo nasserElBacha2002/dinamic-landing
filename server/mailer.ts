@@ -37,6 +37,10 @@ function buildText(data: ContactMailPayload): string {
     'Mensaje:',
     data.message,
   ];
+  if (data.attribution) {
+    lines.push('', 'Origen de la visita');
+    for (const [key, value] of Object.entries(data.attribution)) lines.push(`${key}: ${value}`);
+  }
   return lines.join('\n');
 }
 
@@ -56,6 +60,9 @@ function buildHtml(data: ContactMailPayload): string {
     ],
     ['Mensaje', data.message],
   ];
+  if (data.attribution) {
+    rows.push(['Origen de la visita', Object.entries(data.attribution).map(([key, value]) => `${key}: ${value}`).join('\n')]);
+  }
   const body = rows
     .map(
       ([label, value]) =>

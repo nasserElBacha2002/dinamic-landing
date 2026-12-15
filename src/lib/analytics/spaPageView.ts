@@ -1,9 +1,12 @@
+import { captureAttribution } from '@/lib/analytics/attribution';
+import { CAMPAIGN_KEYS } from '../../../server/attribution.js';
 import { isGa4Enabled, pushGa4PageView } from '@/lib/analytics/ga4';
 import { shouldEmitCommercialMeasurementEvents } from '@/lib/analytics/consentPolicy';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
 import {
   buildMeasurementPageLocation,
   buildMeasurementPagePath,
+  sanitizeSearchForMeasurement,
 } from '@/lib/analytics/measurementUrlSanitization';
 import { getRouteByPath } from '@/routes';
 
@@ -64,8 +67,19 @@ export function onMeasurementConsentRevokedForPageViews(): void {
 
 /** Al conceder medición: medir la página actual una vez (sin rutas anteriores). */
 export function onMeasurementConsentGrantedForPageViews(pathname: string, search: string, title: string): void {
-  lastReportedPath = '';
-  pushSpaPageView(pathname, search, title);
+  const attribution = captureAttribution(pathname, search);
+  const query = new URLSearchParams(sanitizeSearchForMeasurement(search));
+  for (const key of CAMPAIGN_KEYS) {
+    const value = attribution?.[key];
+    if (value && !query.has(key)) query.set(key, value);
+  }
+  lastReportedPath = routeKey(pathname, search);
+  if (!shouldEmitCommercialMeasurementEvents()) return;
+  try {
+    pushEvent(pathname, query.toString(), title);
+  } catch {
+    // Measurement remains best-effort.
+  }
 }
 
 export function resetSpaPageViewDedupeForTests(): void {

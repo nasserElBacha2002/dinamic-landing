@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, test } from 'node:test';
+import nodemailer from 'nodemailer';
 import request from 'supertest';
+import { contactApiBodySchema } from './schemas/contactSchema.js';
 import { createApp } from './createApp.js';
 import { resetMailTransporterForTests } from './mailer.js';
 import { resetRateLimitStoreForTests } from './rateLimit.js';
@@ -89,6 +91,50 @@ describe('contact API', () => {
       assert.equal(res.body.ok, true);
       assert.equal(res.body.leadRecorded, true);
       assert.ok(res.body.submissionId);
+    });
+  });
+
+  test('campaign attribution is sanitized and escaped in the delivered email', async (context) => {
+    const payload = {
+      ...validPayload,
+      attribution: {
+        utm_source: ' google ',
+        utm_campaign: 'test\r\n<campaign>',
+        utm_content: 'reach person%40example.com',
+        utm_term: '+54 11 5555-5555',
+        gclid: 'TEST_X',
+        landing_page: '/servicios/inventarios-fisicos/?email=person@example.com',
+        unknown: 'ignored',
+      },
+    };
+    assert.deepEqual(contactApiBodySchema.parse(payload).attribution, {
+      utm_source: 'google',
+      utm_campaign: 'test<campaign>',
+      gclid: 'TEST_X',
+      landing_page: '/servicios/inventarios-fisicos/?utm_source=google&utm_campaign=test%3Ccampaign%3E&gclid=TEST_X',
+    });
+    await withJsonSmtpEnv(async () => {
+      const transport = nodemailer.createTransport({ jsonTransport: true });
+      const sendMail = transport.sendMail.bind(transport);
+      const messages: Array<{ text: string; html: string }> = [];
+      context.mock.method(nodemailer, 'createTransport', () => transport);
+      context.mock.method(transport, 'sendMail', async (message: Parameters<typeof transport.sendMail>[0]) => {
+        const result = await sendMail(message);
+        messages.push(JSON.parse(String(result.message)));
+        return result;
+      });
+
+      await request(createApp({ isProduction: false })).post('/api/contact').send(payload).expect(200);
+
+      assert.equal(messages.length, 1);
+      const [{ text, html }] = messages;
+      assert.match(text, /Origen de la visita\nutm_source: google\nutm_campaign: test<campaign>\ngclid: TEST_X/);
+      assert.match(html, /Origen de la visita<\/td>.*utm_source: google<br\/>utm_campaign: test&lt;campaign&gt;<br\/>gclid: TEST_X/);
+      for (const body of [text, html]) {
+        assert.match(body, /landing_page: \/servicios\/inventarios-fisicos\/\?utm_source=google/);
+        assert.doesNotMatch(body, /person(?:@|%40)example\.com|utm_(?:content|term):|unknown:/);
+      }
+      assert.doesNotMatch(html, /<campaign>/);
     });
   });
 

@@ -9,6 +9,17 @@ export function isGa4Enabled(): boolean {
   return Boolean(getGa4MeasurementId());
 }
 
+export function pushGa4Event(event: string, parameters: Record<string, unknown>): boolean {
+  const measurementId = getGa4MeasurementId();
+  if (!measurementId || !shouldEmitCommercialMeasurementEvents() || typeof window === 'undefined' || typeof window.gtag !== 'function') return false;
+  try {
+    window.gtag('event', event, { ...parameters, send_to: measurementId });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Envía `page_view` estándar a GA4 (sin PII; paths ya sanitizados). */
 export function pushGa4PageView(pagePath: string, pageTitle: string, pageLocation: string): void {
   if (!isGa4Enabled() || !shouldEmitCommercialMeasurementEvents()) return;
@@ -18,7 +29,7 @@ export function pushGa4PageView(pagePath: string, pageTitle: string, pageLocatio
     if (document.title !== pageTitle) {
       document.title = pageTitle;
     }
-    window.gtag('event', 'page_view', {
+    pushGa4Event('page_view', {
       page_path: pagePath,
       page_title: pageTitle,
       page_location: pageLocation,

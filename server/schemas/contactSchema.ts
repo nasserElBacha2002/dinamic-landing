@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sanitizeAttribution } from '../attribution.js';
 
 const operationActiveDuringCount = z.enum(['yes', 'no', 'to_define']);
 
@@ -16,6 +17,7 @@ export const contactApiBodySchema = z.object({
   operationActiveDuringCount: operationActiveDuringCount.optional(),
   /** Honeypot (JSON key distinto a `website` para evitar falsos positivos). Debe ir vacío. */
   botTrap: z.string().optional(),
+  attribution: z.record(z.string(), z.unknown()).transform(sanitizeAttribution).optional(),
 });
 
 export type ContactApiBody = z.infer<typeof contactApiBodySchema>;

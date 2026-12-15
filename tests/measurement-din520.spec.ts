@@ -67,7 +67,9 @@ async function countDataLayerEvent(page: Page, eventName: string): Promise<numbe
         if (Array.isArray(entry) && (entry[0] === 'consent' || entry[0] === 'set')) return false;
         if (Array.isArray(entry) && typeof entry[0] === 'string' && entry[0] !== 'event') return false;
         if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
-          return (entry as Record<string, unknown>).event === name;
+          const command = entry as ArrayLike<unknown>;
+          return (entry as Record<string, unknown>).event === name ||
+            (command[0] === 'event' && command[1] === name);
         }
         return Array.isArray(entry) && entry[0] === 'event' && entry[1] === name;
       }).length;
@@ -165,15 +167,16 @@ async function readGenerateLeadPayloads(page: Page): Promise<Record<string, unkn
   return page.evaluate(() => {
     const w = window as unknown as { __dlEvents?: unknown[] };
     return (w.__dlEvents ?? []).filter(
-      (entry) => entry && typeof entry === 'object' && !Array.isArray(entry) && (entry as Record<string, unknown>).event === 'generate_lead',
-    ) as Record<string, unknown>[];
+      (entry): entry is Record<string, unknown> =>
+        !!entry && typeof entry === 'object' && (entry as Record<string, unknown>).event === 'generate_lead',
+    );
   });
 }
 
 async function assertGenerateLeadHasNoPersonalData(page: Page, secrets: string[]) {
   const leads = await readGenerateLeadPayloads(page);
   expect(leads.length).toBeGreaterThan(0);
-  const allowed = ['event', 'form_id', 'lead_type', 'page_type', 'transaction_id', 'operation_type'];
+  const allowed = ['event', 'form_id', 'lead_type', 'page_type', 'transaction_id', 'operation_type', 'event_id', 'brand', 'cta_location', 'page_path', 'value', 'currency'];
   for (const lead of leads) {
     expect(Object.keys(lead).sort()).toEqual([...allowed].sort());
     const serialized = JSON.stringify(lead);
@@ -324,6 +327,9 @@ test.describe('DIN-520 measurement isolation', () => {
     await expect(page.getByText('Solicitud enviada').first()).toBeVisible({ timeout: 8000 });
     expect(calls).toBe(2);
     expect(await dlGenerateLeadCount(page)).toBe(1);
+    expect(await readGenerateLeadPayloads(page)).toEqual([
+      expect.objectContaining({ event: 'generate_lead', event_id: UUID_DEDUPE, transaction_id: UUID_DEDUPE }),
+    ]);
   });
 
   test('footer opens cookie preferences', async ({ page }) => {
@@ -687,4 +693,100 @@ test.describe('DIN-520 measurement isolation', () => {
     await expect(page).toHaveURL(/\/servicios\//);
     await expect.poll(async () => countDataLayerEvent(page, 'spa_page_view')).toBe(2);
   });
+});
+test('DIN-667 pushes one inventory lead object for GTM and keeps click conversions direct', async ({ page }) => {
+  await installMeasurementHarness(page);
+  await page.addInitScript(INIT_MEASUREMENT_IF_ABSENT);
+  await page.route('**/api/contact', async (route) => {
+    expect(route.request().postDataJSON().attribution).toEqual({
+      gclid: 'TEST_X',
+      utm_source: 'google',
+      landing_page: '/servicios/inventarios-fisicos?utm_source=google&gclid=TEST_X',
+    });
+    await route.fulfill({ json: { ok: true, leadRecorded: true, submissionId: UUID_LEAD } });
+  });
+  await page.goto('/servicios/inventarios-fisicos/?gclid=TEST_X&utm_source=google');
+  await expect(page.getByRole('link', { name: 'Solicitá una evaluación', exact: true })).toHaveAttribute('href', '#contacto');
+  await fillMinimalContact(page);
+  await page.locator('#contacto button[type="submit"]').click();
+  await expect(page.getByText('Solicitud enviada')).toBeVisible();
+
+  const leads = await readGenerateLeadPayloads(page);
+  expect(leads).toHaveLength(1);
+  expect(leads[0]).toMatchObject({
+    form_id: 'evaluacion_inventarios',
+    lead_type: 'evaluacion',
+    event_id: UUID_LEAD,
+    transaction_id: UUID_LEAD,
+    value: 1,
+    currency: 'ARS',
+  });
+  const commands = await page.evaluate(() => (window as unknown as { dataLayer: unknown[] }).dataLayer.map((entry) => {
+    const command = entry as ArrayLike<unknown>;
+    return command?.[0] === 'event' ? [command[1], command[2]] : [];
+  }));
+  expect(commands.filter(([name]) => name === 'generate_lead')).toEqual([]);
+  expect(commands.filter(([name]) => name === 'conversion')).toEqual([]);
+
+  const whatsapp = page.locator('#contacto a[href^="https://wa.me/"]');
+  await expect(whatsapp).toHaveAttribute('href', 'https://wa.me/541144263813?text=Hola%2C%20quiero%20consultar%20por%20un%20inventario%20f%C3%ADsico');
+  for (const selector of ['a[href^="https://wa.me/"]', 'a[href^="tel:"]']) {
+    await page.locator(`#contacto ${selector}`).evaluate((anchor) => {
+      anchor.addEventListener('click', (event) => event.preventDefault(), { once: true });
+      (anchor as HTMLElement).click();
+    });
+  }
+  const clicks = await page.evaluate(() => (window as unknown as { dataLayer: unknown[] }).dataLayer.flatMap((entry) => {
+    const command = entry as ArrayLike<unknown>;
+    return command?.[0] === 'event' && ['phone_click', 'whatsapp_click', 'conversion'].includes(String(command[1]))
+      ? [[command[1], command[2]]] : [];
+  }));
+  expect(clicks).toEqual([
+    ['whatsapp_click', expect.objectContaining({ cta_location: 'form', brand: 'systems' })],
+    ['conversion', { send_to: 'AW-18573101081/54ykCMvhqMwdEJmQrJhF', value: 1, currency: 'ARS' }],
+    ['phone_click', expect.objectContaining({ cta_location: 'form', brand: 'systems' })],
+    ['conversion', { send_to: 'AW-18573101081/0oG9CM7hqMwdEJmQrJhF', value: 1, currency: 'ARS' }],
+  ]);
+});
+
+test('DIN-667 restores first-touch campaign on the page view after consent', async ({ page }) => {
+  await installMeasurementHarness(page);
+  await page.goto('/servicios/inventarios-fisicos/?gclid=FIRST&utm_source=google&utm_term=person%40example.com');
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('ds_attribution'))).toContain('FIRST');
+  const path = '/servicios/inventarios-fisicos/';
+  await page.goto(`${path}?utm_medium=cpc`);
+  await page.getByRole('button', { name: 'Aceptar cookies de medición' }).click();
+  const pagePath = `${path}?utm_medium=cpc&utm_source=google&gclid=FIRST`;
+  const pageLocation = new URL(pagePath, page.url()).href;
+  const views = await page.evaluate(() => {
+    const { dataLayer } = window as unknown as { dataLayer: unknown[] };
+    return dataLayer.flatMap((entry) => {
+      const command = entry as ArrayLike<unknown>;
+      return command?.[0] === 'event' && command[1] === 'page_view' ? [command[2]] : [];
+    });
+  });
+  expect(views).toEqual([expect.objectContaining({
+    send_to: 'G-F8CLYE6SGM',
+    page_path: pagePath,
+    page_location: pageLocation,
+  })]);
+  expect(await countDataLayerEvent(page, 'spa_page_view')).toBe(1);
+  expect((await getSpaPageViewPayloads(page)).at(-1)).toMatchObject({
+    page_path: pagePath,
+    page_location: pageLocation,
+  });
+});
+
+test('DIN-667 keeps a direct first touch when campaign parameters appear later', async ({ page }) => {
+  await installMeasurementHarness(page);
+  await page.goto('/servicios/inventarios-fisicos/');
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('ds_attribution'))).not.toBeNull();
+  await page.goto('/servicios/inventarios-fisicos/?gclid=LATE&utm_source=google');
+  await page.route('**/api/contact', async (route) => {
+    expect(route.request().postDataJSON()).not.toHaveProperty('attribution');
+    await route.fulfill({ json: { ok: true, leadRecorded: true, submissionId: UUID_LEAD } });
+  });
+  await fillMinimalContact(page);
+  await page.locator('#contacto button[type="submit"]').click();
+  await expect(page.getByText('Solicitud enviada')).toBeVisible();
 });

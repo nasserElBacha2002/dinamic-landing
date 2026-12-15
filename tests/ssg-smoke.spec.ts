@@ -104,7 +104,7 @@ test.describe('SSG multipage smoke', () => {
     await expect(page).toHaveTitle(/Servicio de inventarios físicos/);
     await expect(page.locator('h1')).toContainText(/Servicio de inventario y toma de inventario físico/i);
     await expect(page.getByRole('heading', { level: 2, name: 'Toma de inventario física tercerizada' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Pedí tu presupuesto' })).toHaveAttribute('href', '#contacto');
+    await expect(page.getByRole('link', { name: 'Solicitá una evaluación' })).toHaveAttribute('href', '#contacto');
     await expect(page.locator('#contacto form')).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Miga de pan' })).toBeVisible();
     await page.locator('header a[href="/#contacto"]').first().click();

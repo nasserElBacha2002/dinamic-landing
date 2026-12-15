@@ -8,6 +8,7 @@ import { PageFaq } from '@/components/page/PageFaq';
 import { RelatedLinks } from '@/components/page/RelatedLinks';
 import { StepsList } from '@/components/page/StepsList';
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
+import { CONTACT_WHATSAPP } from '@/lib/contactLinks';
 import { ContactSection } from '@/components/sections/ContactSection';
 import { LogoCard } from '@/components/ui/LogoCard';
 import { SectionHeader } from '@/components/ui/SectionHeader';
@@ -40,7 +41,8 @@ export function InventariosFisicosPageTemplate({ route, content }: InventariosFi
         eyebrow={content.eyebrow}
         title={content.h1}
         summary={content.summary}
-        primaryCta={{ label: 'Pedí tu presupuesto', href: '#contacto' }}
+        primaryCta={{ label: 'Solicitá una evaluación', href: '#contacto' }}
+        whatsappHref={CONTACT_WHATSAPP}
       />
       <Box component="div" py={{ base: 'xl', md: '3rem' }} className="ds-bg-page">
         <Container size="xl" px={{ base: 'md', md: 'xl' }} maw={contentMaxWidth}>
@@ -68,6 +70,7 @@ export function InventariosFisicosPageTemplate({ route, content }: InventariosFi
       </Box>
       <ContactSection
         showOfficeAddress={false}
+        inventoryEvaluation
         localityPlaceholder="Ej.: Córdoba, Rosario, Mendoza"
       />
     </>

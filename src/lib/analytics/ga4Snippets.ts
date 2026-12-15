@@ -4,7 +4,7 @@
  * `send_page_view: false` evita el page_view automático del config; los envía spaPageView.ts.
  */
 
-const GA4_PRODUCTION_MEASUREMENT_ID = 'G-F8CLYE6SGM';
+import { GA4_MEASUREMENT_ID as GA4_PRODUCTION_MEASUREMENT_ID } from './conversionConfig';
 
 export function resolveGa4MeasurementId(
   mode: string,

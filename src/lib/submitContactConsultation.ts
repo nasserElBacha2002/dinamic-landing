@@ -1,3 +1,5 @@
+import { captureAttribution } from '@/lib/analytics/attribution';
+import type { Attribution } from '../../server/attribution.js';
 import type { ContactFormValues, OperationActiveDuringCount } from '@/lib/contactFormSchema';
 import { operationActiveDuringCountValues } from '@/lib/contactFormSchema';
 
@@ -133,6 +135,7 @@ export type ContactApiPayload = {
   operationActiveDuringCount?: OperationActiveDuringCount;
   /** Honeypot: debe ir vacío; el servidor ignora el envío si tiene contenido. */
   botTrap?: string;
+  attribution?: Attribution;
 };
 
 function isOperationActiveValue(value: string): value is OperationActiveDuringCount {
@@ -160,10 +163,12 @@ export function toApiPayload(data: ContactFormValues): ContactApiPayload {
  */
 export async function submitContactConsultation(data: ContactFormValues): Promise<ContactSubmissionResult> {
   const url = getContactPostUrl();
+  const attribution = typeof window === 'undefined' ? undefined :
+    captureAttribution(window.location.pathname, window.location.search);
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(toApiPayload(data)),
+    body: JSON.stringify({ ...toApiPayload(data), ...(attribution ? { attribution } : {}) }),
   });
 
   let body: unknown;
