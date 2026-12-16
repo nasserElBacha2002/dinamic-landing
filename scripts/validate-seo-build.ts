@@ -15,7 +15,6 @@ import {
   getSitemapLocs,
   HUB_PATH_BY_GROUP,
   publishedRoutes,
-  routesForHomeExplore,
   type PublishedRoute,
 } from '../src/routes.ts';
 import { PAGE_JSON_LD_SCRIPT_ID } from '../src/seo/jsonLd.ts';
@@ -211,7 +210,12 @@ async function main(): Promise<void> {
           : [content?.h1 ?? '', content?.faq?.[0]?.question ?? ''].filter(Boolean),
       mustIncludeHrefs:
         route.pageType === 'home'
-          ? [...routesForHomeExplore().map((r) => r.path), '/preguntas-frecuentes/']
+          ? [
+              '/servicios/inventarios-fisicos/',
+              '/industrias/depositos-centros-distribucion/',
+              '/recursos/como-reducir-diferencias-de-stock/',
+              '/preguntas-frecuentes/',
+            ]
           : route.pageType === 'faq'
             ? ['/#contacto', '/recursos/']
             : content && content.kind !== 'faq' ? content.relatedLinks.map((l) => l.to) : undefined,

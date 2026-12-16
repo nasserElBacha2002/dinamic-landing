@@ -16,7 +16,7 @@ export const contactFormSchema = z.object({
   company: z.string().min(2, 'Ingresá la empresa'),
   email: z.string().email('Ingresá un email profesional válido'),
   phone: z.string().min(6, 'Ingresá un teléfono de contacto'),
-  operation: z.enum(operationTypes),
+  operation: z.string().pipe(z.enum(operationTypes, { error: 'Elegí un tipo de operación' })),
   /** Optional locality / province — empty string allowed in the form. */
   locality: z.string().max(120, 'Usá como máximo 120 caracteres'),
   /** Optional select; empty string = not provided. */
@@ -26,4 +26,5 @@ export const contactFormSchema = z.object({
   honeypot: z.string().optional(),
 });
 
+export type ContactFormInput = z.input<typeof contactFormSchema>;
 export type ContactFormValues = z.infer<typeof contactFormSchema>;

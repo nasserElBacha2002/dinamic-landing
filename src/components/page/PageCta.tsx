@@ -1,3 +1,4 @@
+import { EVALUATION_CTA_LABEL } from '@/content/evaluationCta';
 import { Box, Container, Group, Stack, Text, rem } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import { BrandButton } from '@/components/ui/BrandButton';
@@ -39,7 +40,7 @@ export function PageCta({ cta }: PageCtaProps) {
           <Group gap="md" mt="sm">
             {cta.primaryTo.includes('#') ? (
               <BrandButton component="a" href={cta.primaryTo} size="md" className="ds-header-cta" onClick={onPrimary}>
-                {cta.primaryLabel}
+                {cta.primaryTo.endsWith('#contacto') ? EVALUATION_CTA_LABEL : cta.primaryLabel}
               </BrandButton>
             ) : (
               <BrandButton
@@ -49,13 +50,13 @@ export function PageCta({ cta }: PageCtaProps) {
                 className="ds-header-cta"
                 onClick={onPrimary}
               >
-                {cta.primaryLabel}
+                {cta.primaryTo.endsWith('#contacto') ? EVALUATION_CTA_LABEL : cta.primaryLabel}
               </BrandButton>
             )}
             {cta.secondaryLabel && cta.secondaryTo ? (
               cta.secondaryTo.includes('#') ? (
                 <BrandButton component="a" href={cta.secondaryTo} variant="outline" color="cyan" size="md">
-                  {cta.secondaryLabel}
+                  {cta.secondaryTo.endsWith('#contacto') ? EVALUATION_CTA_LABEL : cta.secondaryLabel}
                 </BrandButton>
               ) : (
                 <BrandButton
@@ -65,7 +66,7 @@ export function PageCta({ cta }: PageCtaProps) {
                   color="cyan"
                   size="md"
                 >
-                  {cta.secondaryLabel}
+                  {cta.secondaryTo.endsWith('#contacto') ? EVALUATION_CTA_LABEL : cta.secondaryLabel}
                 </BrandButton>
               )
             ) : null}

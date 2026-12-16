@@ -1,16 +1,13 @@
 import { AboutSection } from '@/components/sections/AboutSection';
+import { BeforeEvaluation } from '@/components/sections/BeforeEvaluation';
 import { ClientsSection } from '@/components/sections/ClientsSection';
 import { ContactSection } from '@/components/sections/ContactSection';
 import { CtaSection } from '@/components/sections/CtaSection';
-import { ExplorePagesSection } from '@/components/sections/ExplorePagesSection';
 import { HeroSection } from '@/components/sections/HeroSection';
 import { IndustriesSection } from '@/components/sections/IndustriesSection';
 import { MethodologySection } from '@/components/sections/MethodologySection';
 import { ServicesMapSection } from '@/components/sections/ServicesMapSection';
-import { StockDifferencesSection } from '@/components/sections/StockDifferencesSection';
 import { TechnologyComplementSection } from '@/components/sections/TechnologyComplementSection';
-import { ValueSystemSection } from '@/components/sections/ValueSystemSection';
-import { WarehouseIntentSection } from '@/components/sections/WarehouseIntentSection';
 import { getRouteById } from '@/routes';
 import { SeoHead } from '@/seo/SeoHead';
 import { toPageSeo } from '@/seo/pageSeo';
@@ -25,17 +22,13 @@ export function HomePage() {
       <SeoHead seo={homePageSeo} />
       <HeroSection />
       <AboutSection />
-      <ValueSystemSection />
       <ServicesMapSection />
       <IndustriesSection />
       <MethodologySection />
-      <WarehouseIntentSection />
-      <StockDifferencesSection />
-      <TechnologyComplementSection />
       <ClientsSection />
-      <ExplorePagesSection />
+      <TechnologyComplementSection />
       <CtaSection />
-      <ContactSection />
+      <ContactSection beforeForm={<BeforeEvaluation />} />
     </>
   );
 }
