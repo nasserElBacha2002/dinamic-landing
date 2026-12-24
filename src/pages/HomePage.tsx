@@ -28,7 +28,7 @@ export function HomePage() {
       <ClientsSection />
       <TechnologyComplementSection />
       <CtaSection />
-      <ContactSection beforeForm={<BeforeEvaluation />} />
+      <ContactSection homeContactActions beforeForm={<BeforeEvaluation />} />
     </>
   );
 }

@@ -26,7 +26,7 @@ test.describe('SSG multipage smoke', () => {
     await page.route('https://www.googletagmanager.com/gtm.js?*', (route) =>
       route.fulfill({ contentType: 'application/javascript', body: '' }),
     );
-    await page.route('**/googletagmanager.com/gtag/js**', (route) =>
+    await page.route(/^https:\/\/www\.googletagmanager\.com\/gtag\/js\?/, (route) =>
       route.fulfill({ contentType: 'application/javascript', body: '' }),
     );
     await page.route('**/api/contact', async (route) => {
