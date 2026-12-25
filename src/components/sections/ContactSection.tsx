@@ -1,7 +1,6 @@
 import {
   Anchor,
   Box,
-  Button,
   Container,
   Grid,
   Group,
@@ -20,6 +19,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { type ReactNode, useId, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Controller, type SubmitErrorHandler, useForm } from 'react-hook-form';
+import { BrandButton } from '@/components/ui/BrandButton';
 import { MotionFadeIn } from '@/components/animations/MotionFadeIn';
 import { motionDuration } from '@/components/animations/variants';
 import { contactFormSchema, type ContactFormInput, type ContactFormValues } from '@/lib/contactFormSchema';
@@ -63,11 +63,13 @@ type ContactSectionProps = {
   localityPlaceholder?: string;
   beforeForm?: ReactNode;
   inventoryEvaluation?: boolean;
+  homeContactActions?: boolean;
 };
 
 export function ContactSection({
   showOfficeAddress = true,
   inventoryEvaluation = false,
+  homeContactActions = false,
   beforeForm,
 }: ContactSectionProps = {}) {
   const formStartedRef = useRef(false);
@@ -251,7 +253,7 @@ export function ContactSection({
                     >
                       {CONTACT_PHONE}
                     </Anchor>
-                    {inventoryEvaluation ? (
+                    {(inventoryEvaluation || homeContactActions) ? (
                       <Anchor href={CONTACT_WHATSAPP} target="_blank" rel="noopener noreferrer" data-cta-location="form" size="sm" display="block">
                         Consultá por WhatsApp
                       </Anchor>
@@ -401,20 +403,20 @@ export function ContactSection({
                   <Text id={privacyNoteId} fz="sm" c="dimmed" fw={500}>
                     Usaremos estos datos únicamente para responder tu consulta.
                   </Text>
-                  <Button
+                  <BrandButton
                     type="submit"
                     fullWidth
                     size="lg"
-                    h={rem(72)}
+                    h={homeContactActions ? { base: rem(44), md: rem(56) } : rem(72)}
                     loading={isSubmitting}
-                    tt="uppercase"
-                    fz="sm"
-                    className="ds-focus-ring ds-submit-cta"
+                    tt={homeContactActions ? undefined : 'uppercase'}
+                    fz={homeContactActions ? 'lg' : 'sm'}
+                    className={homeContactActions ? 'ds-focus-ring ds-header-cta' : 'ds-focus-ring ds-submit-cta'}
                     styles={{ label: { whiteSpace: 'normal', textAlign: 'center' } }}
-                    style={{ letterSpacing: '0.16em' }}
+                    style={homeContactActions ? undefined : { letterSpacing: '0.16em' }}
                   >
                     Enviar solicitud de evaluación
-                  </Button>
+                  </BrandButton>
                 </Stack>
               </Paper>
             </MotionFadeIn>

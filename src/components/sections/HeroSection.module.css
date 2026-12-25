@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   background: #ffffff;
-  min-height: min(74vh, 830px);
+  min-height: min(68vh, 830px);
 }
 
 .heroBackground {
@@ -57,6 +57,12 @@
   width: 100%;
 }
 
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
 /* Panel behind metric cards: calms warehouse detail so individual cards read crisp */
 .heroMetricsShell {
   padding: clamp(0.5rem, 1.25vw, 0.75rem);
@@ -101,6 +107,21 @@
 @media (max-width: 47.99em) {
   .heroRoot {
     min-height: 0;
+  }
+
+  .heroActions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .heroActions .heroActionLabel {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+  }
+
+  .heroActions .heroActionIcon {
+    margin-inline-end: 0.25rem;
   }
 
   .heroImg {

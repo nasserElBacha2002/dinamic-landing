@@ -791,3 +791,53 @@ test('DIN-667 keeps a direct first touch when campaign parameters appear later',
   await page.locator('#contacto button[type="submit"]').click();
   await expect(page.getByText('Solicitud enviada')).toBeVisible();
 });
+
+for (const choice of ['measurement', 'essential'] as const) {
+  test(`DIN-699 home contact actions with ${choice} consent`, async ({ page }) => {
+    await installMeasurementHarness(page);
+    await page.addInitScript(choice === 'measurement' ? INIT_MEASUREMENT_IF_ABSENT : INIT_ESSENTIAL_IF_ABSENT);
+    await page.goto('/');
+
+    const hero = page.locator('#inicio');
+    const contact = page.locator('#contacto');
+    const primary = hero.getByRole('link', { name: 'Solicitá una evaluación', exact: true });
+    await expect(primary).toHaveAttribute('href', '#contacto');
+    await expect(primary).toHaveClass(/\bds-header-cta\b/);
+    await expect(contact.getByRole('button', { name: 'Enviar solicitud de evaluación' }))
+      .toHaveClass(/\bds-header-cta\b/);
+    await expect(contact.getByRole('textbox', { name: 'Teléfono' })).toHaveAttribute('required', '');
+
+    const whatsappSelector = 'a[href^="https://wa.me/"], a[href^="https://api.whatsapp.com/"]';
+    await expect(page.locator(whatsappSelector)).toHaveCount(2);
+
+    for (const section of [hero, contact]) {
+      const whatsapp = section.locator(whatsappSelector);
+      const phone = section.getByRole('link', { name: '+54 11 4426 3813', exact: true });
+      await expect(whatsapp).toBeVisible();
+      await expect(whatsapp).not.toHaveCSS('position', 'fixed');
+      await expect(phone).toBeVisible();
+      await expect(phone).toHaveAttribute('href', 'tel:+541144263813');
+
+      for (const link of [whatsapp, phone]) {
+        await link.evaluate((anchor) => {
+          anchor.addEventListener('click', (event) => event.preventDefault(), { once: true });
+        });
+        await link.click();
+      }
+    }
+
+    const clicks = await page.evaluate(() => (window as unknown as { dataLayer: unknown[] }).dataLayer.flatMap((entry) => {
+      const command = entry as ArrayLike<unknown>;
+      return command?.[0] === 'event' && ['phone_click', 'whatsapp_click'].includes(String(command[1]))
+        ? [[command[1], command[2]]] : [];
+    }));
+    await expectConsentState(page, 'update', choice === 'measurement');
+    // La política advanced de producción mantiene los eventos bajo Consent Mode.
+    expect(clicks).toEqual([
+      ['whatsapp_click', expect.objectContaining({ cta_location: 'hero', brand: 'systems', page_path: '/' })],
+      ['phone_click', expect.objectContaining({ cta_location: 'hero', brand: 'systems', page_path: '/' })],
+      ['whatsapp_click', expect.objectContaining({ cta_location: 'form', brand: 'systems', page_path: '/' })],
+      ['phone_click', expect.objectContaining({ cta_location: 'form', brand: 'systems', page_path: '/' })],
+    ]);
+  });
+}
