@@ -64,7 +64,7 @@ export function HeroSection() {
         className={heroClasses.heroContent}
         size="xl"
         w="100%"
-        py={{ base: '1rem', md: '5rem' }}
+        py={{ base: '0.75rem', md: '3rem' }}
         maw={wideMaxWidth}
         px={{ base: 'md', md: 'xl' }}
       >
@@ -91,14 +91,15 @@ export function HeroSection() {
               Somos Dinamic Systems, una empresa argentina de inventarios físicos. Planificamos y ejecutamos conteos,
               reconteos y revisiones de stock por ubicación.
             </Text>
-            <Group gap="xs" wrap="wrap">
+            <Box className={heroClasses.heroActions}>
               <BrandButton
                 component="a"
                 href="#contacto"
                 size="lg"
                 h={{ base: rem(44), md: rem(56) }}
-                px="xl"
-                fz="lg"
+                classNames={{ label: heroClasses.heroActionLabel }}
+                px={{ base: 'xs', sm: 'xl' }}
+                fz={{ base: 'sm', sm: 'lg' }}
                 className="ds-header-cta"
               >
                 {EVALUATION_CTA_LABEL}
@@ -113,17 +114,20 @@ export function HeroSection() {
                 color="cyan"
                 size="lg"
                 h={{ base: rem(44), md: rem(56) }}
+                classNames={{ label: heroClasses.heroActionLabel }}
+                px={{ base: 'xs', sm: 'xl' }}
+                fz={{ base: 'sm', sm: 'lg' }}
                 className="ds-focus-ring"
-                leftSection={<IconBrandWhatsapp size={20} aria-hidden />}
+                leftSection={<IconBrandWhatsapp size={16} aria-hidden />}
               >
                 Consultá por WhatsApp
               </BrandButton>
-            </Group>
-            <Group mt="sm" gap="md">
-              <Anchor href={CONTACT_TEL} data-cta-location="hero" c="gray.9" fw={800} underline="hover">
+            </Box>
+            <Group mt="sm" gap="xs">
+              <Anchor href={CONTACT_TEL} data-cta-location="hero" c="gray.9" fw={800} fz={{ base: 'sm', sm: 'md' }} underline="hover">
                 {CONTACT_PHONE}
               </Anchor>
-              <Anchor href="#servicios" c="gray.9" fw={600} underline="hover">
+              <Anchor href="#servicios" c="gray.9" fw={600} fz={{ base: 'sm', sm: 'md' }} underline="hover">
                 Conocer nuestros servicios
               </Anchor>
             </Group>
