@@ -114,10 +114,14 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .heroActionLabel {
+  .heroActions .heroActionLabel {
     white-space: normal;
     text-align: center;
     line-height: 1.15;
+  }
+
+  .heroActions .heroActionIcon {
+    margin-inline-end: 0.25rem;
   }
 
   .heroImg {

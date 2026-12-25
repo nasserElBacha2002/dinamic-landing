@@ -114,8 +114,8 @@ export function HeroSection() {
                 color="cyan"
                 size="lg"
                 h={{ base: rem(44), md: rem(56) }}
-                classNames={{ label: heroClasses.heroActionLabel }}
-                px={{ base: 'xs', sm: 'xl' }}
+                classNames={{ label: heroClasses.heroActionLabel, section: heroClasses.heroActionIcon }}
+                px={{ base: rem(8), sm: 'xl' }}
                 fz={{ base: 'sm', sm: 'lg' }}
                 className="ds-focus-ring"
                 leftSection={<IconBrandWhatsapp size={16} aria-hidden />}

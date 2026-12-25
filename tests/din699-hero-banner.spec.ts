@@ -35,3 +35,32 @@ for (const [width, height] of [[360, 640], [390, 844], [412, 915], [1440, 900]])
     }
   });
 }
+
+for (const width of [320, 360, 375, 390, 412]) {
+  test(`DIN-699: las etiquetas de los botones del hero se leen completas a ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.route('https://www.googletagmanager.com/**', (route) => route.abort());
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+    const hero = page.locator('#inicio');
+    for (const name of ['Solicitá una evaluación', 'Consultá por WhatsApp']) {
+      const link = hero.getByRole('link', { name, exact: true });
+      const label = link.getByText(name, { exact: true });
+      await expect(label).toBeVisible();
+      const { scrollWidth, clientWidth, scrollHeight, clientHeight } = await label.evaluate((element) => ({
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+        scrollHeight: element.scrollHeight,
+        clientHeight: element.clientHeight,
+      }));
+      expect(scrollWidth, name).toBeLessThanOrEqual(clientWidth);
+      expect(scrollHeight, name).toBeLessThanOrEqual(clientHeight);
+
+      const labelBounds = (await label.boundingBox())!;
+      const linkBounds = (await link.boundingBox())!;
+      expect(labelBounds.y, name).toBeGreaterThanOrEqual(linkBounds.y);
+      expect(labelBounds.y + labelBounds.height, name).toBeLessThanOrEqual(linkBounds.y + linkBounds.height);
+    }
+  });
+}
