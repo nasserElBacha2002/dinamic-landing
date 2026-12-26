@@ -3,7 +3,7 @@ import type { IndustryPageContent } from '@/content/types';
 export const retailCadenasSucursalesContent: IndustryPageContent = {
   kind: 'industry',
   eyebrow: 'Industria',
-  h1: 'Inventarios para retail y cadenas de sucursales',
+  h1: 'Inventarios para supermercados, retail y cadenas de sucursales',
   summary:
     'Dinamic Systems organiza inventarios físicos en salón de ventas y depósitos internos, con coordinación por local y consolidación de resultados para cadenas de sucursales.',
   sections: [
@@ -13,6 +13,13 @@ export const retailCadenasSucursalesContent: IndustryPageContent = {
       body: [
         'En retail el inventario suele abarcar piso de venta y depósito interno. Cuando hay varias sucursales, la coordinación de fechas, equipos y criterios de conteo es parte del servicio.',
         'Trabajamos con la operación del cliente para definir alcance por local, horarios de menor impacto y reglas de movimiento durante el conteo.',
+      ],
+    },
+    {
+      id: 'supermercados',
+      heading: 'Inventarios en supermercados',
+      body: [
+        'En un supermercado el inventario se cuenta por góndola, depósito y cámaras, en general con el local cerrado o en ventanas nocturnas. Planificamos el operativo por sector, definimos el corte de ventas y recepciones, contamos por ubicación con captura digital y validamos las diferencias con reconteos antes de entregar el cierre por sucursal y el consolidado de la cadena.',
       ],
     },
     {
@@ -56,6 +63,11 @@ export const retailCadenasSucursalesContent: IndustryPageContent = {
       question: '¿Cómo se consolida el resultado cuando hay varias sucursales?',
       answer:
         'Cada local cierra con su propia trazabilidad. Después se consolidan resultados sin mezclar evidencias entre puntos de venta.',
+    },
+    {
+      question: '¿Hacen inventarios en supermercados con el local cerrado?',
+      answer:
+        'Sí. Coordinamos la ventana horaria con la cadena, normalmente después del cierre o antes de la apertura, y dimensionamos el equipo para terminar dentro de ese margen.',
     },
   ],
   relatedLinks: [
