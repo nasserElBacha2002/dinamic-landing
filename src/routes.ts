@@ -237,7 +237,7 @@ export const publishedRoutes = [
     pageType: 'industry',
     breadcrumbLabels: ['Industrias', 'Retail y cadenas de sucursales'],
     seo: {
-      title: 'Inventarios para retail y cadenas de sucursales',
+      title: 'Inventarios en supermercados y retail | Dinamic Systems',
       description:
         'Inventarios físicos para retail y cadenas de sucursales: salón, depósito interno, coordinación por local y consolidación de resultados.',
       ogType: 'website',
