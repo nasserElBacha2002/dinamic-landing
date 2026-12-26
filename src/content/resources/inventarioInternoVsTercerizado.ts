@@ -64,7 +64,7 @@ export const inventarioInternoVsTercerizadoContent: ResourcePageContent = {
     {
       label: 'Cómo elegir una empresa de inventarios',
       to: '/recursos/como-elegir-empresa-inventarios/',
-      description: 'Criterios de proveedor, sin ranking.',
+      description: 'Qué mirar al comparar proveedores de inventarios físicos.',
     },
     {
       label: 'Inventarios físicos',

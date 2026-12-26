@@ -52,7 +52,7 @@ export const metodologiaInventariosContent: ResourcePageContent = {
     {
       question: '¿Esta metodología está certificada o patentada?',
       answer:
-        'No. Es un procedimiento operativo documentado: alcance, zonas, captura, validación, reconteo, rastro y entrega. No se usa como sello ni como propiedad intelectual en este sitio.',
+        'No. Es un procedimiento operativo documentado: alcance, zonas, captura, validación, reconteo, rastro y entrega.',
     },
   ],
   relatedLinks: [
