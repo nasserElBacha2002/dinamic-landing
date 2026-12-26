@@ -28,7 +28,7 @@ export const operadoresLogisticosIndustriaContent: IndustryPageContent = {
       heading: 'Conteo físico y apoyo tecnológico',
       body: [
         'El inventario físico sigue siendo la base del control. Según la infraestructura, puede evaluarse apoyo con captura asistida o inventarios con drones en zonas aptas, siempre con validación de resultados.',
-        'La conciliación entrega información accionable para el operador y para sus clientes, sin afirmar integraciones automáticas con sistemas específicos no demostradas.',
+        'La conciliación entrega información accionable para el operador y para sus clientes, en el formato que se acuerde antes del conteo.',
       ],
     },
   ],

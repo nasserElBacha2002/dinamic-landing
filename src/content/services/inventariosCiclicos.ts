@@ -55,7 +55,7 @@ export const inventariosCiclicosContent: ServicePageContent = {
     },
     {
       title: 'Complemento del inventario general',
-      description: 'Control continuo sin afirmar un reemplazo universal.',
+      description: 'Mantiene el stock controlado entre inventarios generales, sin reemplazarlos.',
     },
   ],
   steps: [
