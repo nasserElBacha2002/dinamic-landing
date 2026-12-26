@@ -29,9 +29,9 @@ export const etiquetasInteligentesContent: ResourcePageContent = {
     },
     {
       id: 'limites',
-      heading: 'Qué no se inventa acá',
+      heading: 'Alcance de esta guía sobre etiquetas',
       body: [
-        'No se describe RFID, UWB ni “etiquetas con chip” como parte del servicio, porque no hay evidencia de producto en este proyecto. Si un cliente ya las tiene, el operativo se adapta a lo que se pueda leer; no se vende esa capa.',
+        'RFID, UWB y las etiquetas con chip quedan fuera del servicio. Si ya usás alguna de estas tecnologías, adaptamos el operativo de inventario a la información que se pueda leer.',
       ],
     },
   ],
