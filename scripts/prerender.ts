@@ -155,6 +155,8 @@ async function prerender(): Promise<void> {
       'No encontramos',
     );
 
+    await fs.rm(path.join(distDir, 'blog'), { recursive: true, force: true });
+
     const blogPosts = getPublishedBlogPosts();
     const blogIndexHead = serializePageHead(buildBlogIndexPageSeo(blogPosts));
     await writePage(

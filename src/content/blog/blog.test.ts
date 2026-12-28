@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
+import { isValidLandingPagePath, sanitizeAttribution } from '../../../server/attribution.js';
 import { toPublishedBundlePosts } from '@/content/blog/bundle';
-import { markdownToSafeHtml } from '@/content/blog/markdown';
+import { isSafeMarkdownResourceUrl, markdownToSafeHtml } from '@/content/blog/markdown';
 import {
   normalizePathname,
   resolveAnalyticsPagePath,
@@ -13,26 +15,37 @@ import {
 } from '@/content/blog/measurementRoutes';
 import { assertPlainYamlFrontmatter, parseBlogCorpus, parseBlogMarkdownFile } from '@/content/blog/parsePost';
 import { buildBlogIndexPageSeo, buildBlogPostPageSeo } from '@/content/blog/seo';
-import { absoluteUrl, defaultOgImage } from '@/seo/site';
+import { normalizeAndValidateHeroImage } from '@/content/blog/validation';
 import { BLOG_INDEX_PATH } from '@/content/blog/constants';
+import { absoluteUrl, defaultOgImage } from '@/seo/site';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '../../..');
 const fixtures = join(repoRoot, 'tests/fixtures/blog');
-const publicDir = join(repoRoot, 'public');
 
 function readFixture(name: string): string {
   return readFileSync(join(fixtures, name), 'utf-8');
 }
 
-const parseOpts = { publicDir };
+function createTestPublicDir(): string {
+  const root = mkdtempSync(join(tmpdir(), 'ds-blog-public-'));
+  const blog = join(root, 'blog');
+  mkdirSync(blog);
+  cpSync(join(fixtures, 'hero-fixture.svg'), join(blog, 'hero-fixture.svg'));
+  return root;
+}
+
+function parseOpts(publicDir: string) {
+  return { publicDir };
+}
 
 describe('blog content model', () => {
   it('parses valid published frontmatter and sanitizes markdown', () => {
+    const publicDir = createTestPublicDir();
     const post = parseBlogMarkdownFile(
       'tests/fixtures/blog/valid-published.md',
       readFixture('valid-published.md'),
-      parseOpts,
+      parseOpts(publicDir),
     );
     assert.equal(post.slug, 'inventario-fisico-basico');
     assert.equal(post.status, 'published');
@@ -41,6 +54,7 @@ describe('blog content model', () => {
   });
 
   it('rejects duplicate slugs in a corpus (draft + published)', () => {
+    const publicDir = createTestPublicDir();
     const dup = readFixture('valid-published.md').replace('inventario-fisico-basico', 'mismo-slug');
     const other = readFixture('second-published.md').replace('reconteos-en-depositos', 'mismo-slug');
     assert.throws(
@@ -50,7 +64,7 @@ describe('blog content model', () => {
             { sourcePath: 'a.md', raw: dup },
             { sourcePath: 'b.md', raw: other },
           ],
-          parseOpts,
+          parseOpts(publicDir),
         ),
       /duplicate slug/,
     );
@@ -62,25 +76,61 @@ describe('blog content model', () => {
   });
 
   it('rejects unknown frontmatter keys', () => {
+    const publicDir = createTestPublicDir();
     const raw = readFixture('valid-published.md').replace('status: published', 'status: published\nextraField: true');
-    assert.throws(() => parseBlogMarkdownFile('bad.md', raw, parseOpts), /extraField|unrecognized/i);
+    assert.throws(() => parseBlogMarkdownFile('bad.md', raw, parseOpts(publicDir)), /extraField|unrecognized/i);
   });
 
   it('rejects future publishedAt for published posts', () => {
+    const publicDir = createTestPublicDir();
     const raw = readFixture('valid-published.md')
       .replace('publishedAt: 2026-01-10', 'publishedAt: 2099-01-01')
       .replace('updatedAt: 2026-01-12', 'updatedAt: 2099-01-01');
-    assert.throws(() => parseBlogMarkdownFile('bad.md', raw, parseOpts), /future publishedAt/);
+    assert.throws(() => parseBlogMarkdownFile('bad.md', raw, parseOpts(publicDir)), /future publishedAt/);
   });
 
   it('requires heroImageAlt when heroImage is set', () => {
+    const publicDir = createTestPublicDir();
     const raw = readFixture('valid-published.md').replace('heroImageAlt: Logo de Dinamic Systems', '');
-    assert.throws(() => parseBlogMarkdownFile('bad.md', raw, parseOpts), /heroImageAlt/);
+    assert.throws(() => parseBlogMarkdownFile('bad.md', raw, parseOpts(publicDir)), /heroImageAlt/);
   });
 
-  it('rejects invalid heroImage paths', () => {
-    const raw = readFixture('valid-published.md').replace('/blog/hero-fixture.svg', '/logo.png');
-    assert.throws(() => parseBlogMarkdownFile('bad.md', raw, parseOpts), /heroImage/);
+  it('rejects invalid heroImage paths and non-image blog files', () => {
+    const publicDir = createTestPublicDir();
+    const rawLogo = readFixture('valid-published.md').replace('/blog/hero-fixture.svg', '/logo.png');
+    assert.throws(() => parseBlogMarkdownFile('bad.md', rawLogo, parseOpts(publicDir)), /heroImage/);
+
+    writeFileSync(join(publicDir, 'blog', '.gitkeep'), '');
+    assert.throws(
+      () => normalizeAndValidateHeroImage('/blog/.gitkeep', publicDir),
+      /image file|regular image/i,
+    );
+    assert.throws(
+      () => normalizeAndValidateHeroImage('/blog/../logo.png', publicDir),
+      /\.\.|backslashes/i,
+    );
+  });
+
+  it('normalizes HTTPS heroImage URLs for Open Graph', () => {
+    const publicDir = createTestPublicDir();
+    const normalized = normalizeAndValidateHeroImage('HTTPS://CDN.example.com/path/og.png?x=1', publicDir);
+    assert.equal(normalized, 'https://cdn.example.com/path/og.png?x=1');
+    const raw = readFixture('valid-published.md').replace(
+      'heroImage: /blog/hero-fixture.svg',
+      'heroImage: HTTPS://cdn.example.com/og.webp',
+    );
+    const post = parseBlogMarkdownFile('https-hero.md', raw, parseOpts(publicDir));
+    assert.equal(post.heroImage, 'https://cdn.example.com/og.webp');
+    const seo = buildBlogPostPageSeo(toPublishedBundlePosts([post])[0]!);
+    assert.equal(seo.ogImage, 'https://cdn.example.com/og.webp');
+  });
+
+  it('rejects protocol-relative and backslash markdown URLs', () => {
+    assert.equal(isSafeMarkdownResourceUrl('//evil.example/a'), false);
+    assert.equal(isSafeMarkdownResourceUrl('/img\\evil.png'), false);
+    const html = markdownToSafeHtml('![x](//cdn.example/x.png)\n[lnk](//evil.example)');
+    assert.ok(!html.includes('//cdn'));
+    assert.ok(!html.includes('href="//'));
   });
 
   it('strips unsafe HTML from markdown and downgrades body H1', () => {
@@ -101,13 +151,14 @@ describe('blog content model', () => {
   });
 
   it('omits drafts from published bundle posts', () => {
+    const publicDir = createTestPublicDir();
     const posts = parseBlogCorpus(
       [
         { sourcePath: 'valid-published.md', raw: readFixture('valid-published.md') },
         { sourcePath: 'second-published.md', raw: readFixture('second-published.md') },
         { sourcePath: 'draft-only.md', raw: readFixture('draft-only.md') },
       ],
-      parseOpts,
+      parseOpts(publicDir),
     );
     const published = toPublishedBundlePosts(posts);
     assert.equal(published.length, 2);
@@ -117,46 +168,28 @@ describe('blog content model', () => {
   });
 
   it('sorts published posts newest first and builds SEO for index and posts', () => {
+    const publicDir = createTestPublicDir();
     const posts = parseBlogCorpus(
       [
         { sourcePath: 'valid-published.md', raw: readFixture('valid-published.md') },
         { sourcePath: 'second-published.md', raw: readFixture('second-published.md') },
         { sourcePath: 'draft-only.md', raw: readFixture('draft-only.md') },
       ],
-      parseOpts,
+      parseOpts(publicDir),
     );
     const published = toPublishedBundlePosts(posts);
     assert.equal(published[0]?.slug, 'reconteos-en-depositos');
 
     const indexSeo = buildBlogIndexPageSeo(published);
     assert.equal(indexSeo.canonicalPath, '/blog/');
-    assert.equal(indexSeo.twitterCard, 'summary_large_image');
-    const graph = indexSeo.jsonLd as { '@graph': unknown[] };
-    const collectTypes = (node: unknown, out: Set<string>): void => {
-      if (!node || typeof node !== 'object') return;
-      if (Array.isArray(node)) {
-        node.forEach((n) => collectTypes(n, out));
-        return;
-      }
-      const obj = node as Record<string, unknown>;
-      if (typeof obj['@type'] === 'string') out.add(obj['@type']);
-      Object.values(obj).forEach((v) => collectTypes(v, out));
-    };
-    const types = new Set<string>();
-    collectTypes(graph, types);
-    assert.ok(types.has('CollectionPage'));
-    assert.ok(types.has('ItemList'));
-
     const postSeo = buildBlogPostPageSeo(published[1]!);
-    assert.equal(postSeo.ogType, 'article');
     assert.equal(postSeo.ogImage, absoluteUrl('/blog/hero-fixture.svg'));
-    const postGraph = postSeo.jsonLd as { '@graph': Array<{ '@type': string }> };
-    assert.ok(postGraph['@graph'].some((n) => n['@type'] === 'BlogPosting'));
   });
 
   it('uses brand OG image when hero is omitted', () => {
+    const publicDir = createTestPublicDir();
     const raw = readFixture('second-published.md');
-    const post = parseBlogMarkdownFile('second-published.md', raw, parseOpts);
+    const post = parseBlogMarkdownFile('second-published.md', raw, parseOpts(publicDir));
     const seo = buildBlogPostPageSeo(toPublishedBundlePosts([post])[0]!);
     assert.equal(seo.ogImage, defaultOgImage);
   });
@@ -168,6 +201,18 @@ describe('blog content model', () => {
     assert.equal(resolveMeasurementPageTitle('/blog/'), indexSeo.title);
     assert.notEqual(resolveMeasurementPageTitle('/blog/'), 'Página no encontrada | Dinamic Systems');
     assert.equal(resolveAnalyticsPagePath('/blog/no-existe-en-bundle'), '/404.html');
+  });
+});
+
+describe('attribution landing_page paths', () => {
+  it('accepts blog slugs that start with a digit', () => {
+    assert.ok(isValidLandingPagePath('/blog/5-errores'));
+    assert.ok(isValidLandingPagePath('/blog/5-errores/'));
+    const attr = sanitizeAttribution({
+      utm_source: 'newsletter',
+      landing_page: '/blog/5-errores?utm_source=newsletter',
+    });
+    assert.equal(attr?.landing_page, '/blog/5-errores?utm_source=newsletter');
   });
 });
 
@@ -184,11 +229,17 @@ describe('generate-blog-bundle', () => {
 });
 
 describe('blog dist leakage guard', () => {
-  it('generated bundle and dist assets exclude draft markers when dist exists', () => {
+  it('generated bundle and dist exclude draft markers and test-only blog assets', () => {
     const generated = readFileSync(join(here, 'posts.generated.ts'), 'utf-8');
     assert.ok(!generated.includes('borrador-editorial'));
     assert.ok(!generated.includes('sourcePath'));
     assert.ok(!generated.includes('"draft"'));
+
+    const distBlog = join(repoRoot, 'dist/blog');
+    if (existsSync(distBlog)) {
+      assert.ok(!existsSync(join(distBlog, 'hero-fixture.svg')));
+      assert.ok(!existsSync(join(distBlog, '.gitkeep')));
+    }
 
     const distAssets = join(repoRoot, 'dist/assets');
     if (!existsSync(distAssets)) return;

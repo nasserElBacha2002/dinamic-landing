@@ -1,7 +1,7 @@
 import matter from 'gray-matter';
 import { markdownToSafeHtml } from '@/content/blog/markdown';
 import type { ParsedBlogPost } from '@/content/blog/types';
-import { assertHeroImageExists, blogFrontmatterSchema } from '@/content/blog/validation';
+import { blogFrontmatterSchema, normalizeAndValidateHeroImage } from '@/content/blog/validation';
 
 const PLAIN_YAML_FRONTMATTER = /^---(?:\r?\n)([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 
@@ -57,12 +57,13 @@ export function parseBlogMarkdownFile(
     throw new Error(`blog: invalid frontmatter in ${sourcePath}: ${detail}`);
   }
   const fm = parsed.data;
+  let heroImage: string | undefined;
   if (fm.heroImage) {
     const publicDir = opts?.publicDir;
     if (!publicDir) {
       throw new Error(`blog: heroImage validation requires publicDir for ${sourcePath}`);
     }
-    assertHeroImageExists(fm.heroImage, publicDir);
+    heroImage = normalizeAndValidateHeroImage(fm.heroImage, publicDir);
   }
   const bodyHtml = markdownToSafeHtml(markdownBody);
   if (fm.status === 'published' && !bodyHtml) {
@@ -71,6 +72,7 @@ export function parseBlogMarkdownFile(
 
   return {
     ...fm,
+    heroImage,
     sourcePath,
     bodyHtml,
     loc: `/blog/${fm.slug}/`,

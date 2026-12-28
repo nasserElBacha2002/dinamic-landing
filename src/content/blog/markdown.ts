@@ -5,14 +5,30 @@ import sanitizeHtml from 'sanitize-html';
  * Supported Markdown subset (GFM where noted):
  * - Paragraphs, emphasis, lists, blockquotes, horizontal rules, fenced code
  * - ##–#### headings (`#` in source is downgraded to h2)
- * - Links (http(s), mailto, site-relative `/…`)
- * - Images: `https://…` or root-relative `/…` only, with required alt text in markdown
- * - GFM tables (thead/tbody/tr/th/td)
+ * - Links: `https://`, `http://`, `mailto:`, site-relative `/…` (no `//` or `\`)
+ * - Images: `https://` or root-relative `/…` only, with required alt text
+ * - GFM tables
  * - No raw HTML, iframes, or javascript: URLs in output
  */
 
-const SAFE_IMAGE_SRC = /^(https:\/\/|\/)[^\s<>"']+$/i;
-const SAFE_LINK_HREF = /^(https?:\/\/|mailto:|\/)[^\s<>"']*$/i;
+export function isSafeMarkdownResourceUrl(href: string, opts: { allowMailto?: boolean } = {}): boolean {
+  const value = href.trim();
+  if (!value || value.includes('\\') || value.startsWith('//')) return false;
+  if (value.includes('..')) return false;
+  if (opts.allowMailto && /^mailto:/i.test(value)) {
+    return /^mailto:[^\s<>"']+$/i.test(value);
+  }
+  if (/^https:\/\//i.test(value)) {
+    return /^https:\/\/[^\s<>"']+$/i.test(value);
+  }
+  if (/^http:\/\//i.test(value)) {
+    return /^http:\/\/[^\s<>"']+$/i.test(value);
+  }
+  if (value.startsWith('/')) {
+    return /^\/[^\s<>"']+$/i.test(value);
+  }
+  return false;
+}
 
 const renderer = new marked.Renderer();
 renderer.heading = function (token) {
@@ -61,7 +77,7 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   transformTags: {
     a: (_tag, attribs) => {
       const href = (attribs.href ?? '').trim();
-      if (!SAFE_LINK_HREF.test(href)) {
+      if (!isSafeMarkdownResourceUrl(href, { allowMailto: true })) {
         return { tagName: 'span', attribs: {} };
       }
       const isExternal = /^https?:\/\//i.test(href);
@@ -71,9 +87,6 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
       if (isExternal) {
         next.rel = 'noopener noreferrer';
         next.target = '_blank';
-      } else {
-        delete next.rel;
-        delete next.target;
       }
       if (isHttp) {
         next.rel = 'noopener noreferrer nofollow';
@@ -84,7 +97,7 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
     img: (_tag, attribs) => {
       const src = (attribs.src ?? '').trim();
       const alt = (attribs.alt ?? '').trim();
-      if (!alt || !SAFE_IMAGE_SRC.test(src) || /^http:\/\//i.test(src)) {
+      if (!alt || !isSafeMarkdownResourceUrl(src) || /^http:\/\//i.test(src)) {
         return { tagName: 'span', attribs: {} };
       }
       const next: Record<string, string> = { src, alt };

@@ -12,9 +12,7 @@ import type { PageSeo } from '@/seo/types';
 
 function resolvePostOgImage(post: BlogPost): string {
   if (!post.heroImage) return defaultOgImage;
-  if (post.heroImage.startsWith('http://') || post.heroImage.startsWith('https://')) {
-    return post.heroImage;
-  }
+  if (/^https:\/\//i.test(post.heroImage)) return post.heroImage;
   const path = post.heroImage.startsWith('/') ? post.heroImage : `/${post.heroImage}`;
   return absoluteUrl(path);
 }

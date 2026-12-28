@@ -211,6 +211,7 @@ test.describe('DIN-616 GA4 G-F8CLYE6SGM', () => {
     expect(gtagViews.length).toBeLessThanOrEqual(2);
 
     const ga4PageViews = hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view');
+    await expect.poll(() => ga4PageViews.length).toBeGreaterThanOrEqual(1);
     expect(ga4PageViews.length).toBeLessThanOrEqual(gtagViews.length);
     for (const hit of ga4PageViews) {
       expect(hit.url).toMatch(/google-analytics\.com/);

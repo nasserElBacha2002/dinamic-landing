@@ -1,4 +1,5 @@
 /** Safe HTML assembly for prerender (replacement strings must not interpret `$` patterns). */
+import { load } from 'cheerio';
 
 export function applyPrerender(template: string, appHtml: string, headHtml: string): string {
   let html = template;
@@ -12,23 +13,19 @@ export function applyPrerender(template: string, appHtml: string, headHtml: stri
   return html;
 }
 
-export function visibleTextFromHtml(fragment: string): string {
-  return fragment
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
-    .replace(/&[a-z]+;/gi, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+export function normalizeComparableText(text: string): string {
+  return load(`<div>${text}</div>`)('div').text().replace(/\s+/g, ' ').trim();
+}
+
+export function firstH1VisibleText(html: string): string {
+  const $ = load(html);
+  $('script, style').remove();
+  return $('h1').first().text().replace(/\s+/g, ' ').trim();
 }
 
 export function htmlContainsVisibleSubstring(html: string, substring: string): boolean {
   if (!substring) return true;
-  const hay = visibleTextFromHtml(html).toLowerCase();
-  return hay.includes(substring.toLowerCase());
+  const hay = firstH1VisibleText(html).toLowerCase();
+  const needle = normalizeComparableText(substring).toLowerCase();
+  return hay.includes(needle);
 }

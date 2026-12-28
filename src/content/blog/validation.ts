@@ -21,24 +21,86 @@ const isoDate = z
     return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
   }, 'invalid calendar date');
 
-export const HTTPS_IMAGE_PATTERN = /^https:\/\/[^\s]+$/i;
-export const BLOG_PUBLIC_IMAGE_PATTERN = /^\/blog\/[^?\s#]+$/;
+const HERO_IMAGE_EXTENSIONS = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.svg', '.webp']);
 
-export function isAllowedHeroImage(value: string): boolean {
-  if (HTTPS_IMAGE_PATTERN.test(value)) return true;
-  return BLOG_PUBLIC_IMAGE_PATTERN.test(value);
+function normalizeHttpsHeroUrl(raw: string): string {
+  const withScheme = /^https:\/\//i.test(raw) ? raw.replace(/^https:/i, 'https:') : raw;
+  let url: URL;
+  try {
+    url = new URL(withScheme);
+  } catch {
+    throw new Error(`heroImage HTTPS URL is invalid (got ${raw})`);
+  }
+  if (url.protocol !== 'https:') {
+    throw new Error(`heroImage must use https:// (got ${url.protocol})`);
+  }
+  if (!url.hostname) {
+    throw new Error('heroImage HTTPS URL must have a hostname');
+  }
+  return url.href;
 }
 
-export function assertHeroImageExists(value: string, publicDir: string): void {
-  if (!isAllowedHeroImage(value)) {
-    throw new Error(`heroImage must be https://… or /blog/… path under public/blog/ (got ${value})`);
+function assertLocalHeroImageUnderPublicBlog(heroPath: string, publicDir: string): string {
+  if (heroPath.includes('..') || heroPath.includes('\\')) {
+    throw new Error(`heroImage path must not contain .. or backslashes (got ${heroPath})`);
   }
-  if (HTTPS_IMAGE_PATTERN.test(value)) return;
-  const rel = value.replace(/^\//, '');
-  const abs = path.join(publicDir, rel);
-  if (!fs.existsSync(abs)) {
-    throw new Error(`heroImage file missing under public/: ${rel}`);
+  if (!/^\/blog\/[^?\s#]+$/i.test(heroPath)) {
+    throw new Error(`heroImage local path must be /blog/… under public/blog/ (got ${heroPath})`);
   }
+  const blogDir = path.join(publicDir, 'blog');
+  const relativeUnderBlog = heroPath.replace(/^\/blog\//, '');
+  if (!relativeUnderBlog || relativeUnderBlog.endsWith('/')) {
+    throw new Error(`heroImage local path must point to a file under /blog/ (got ${heroPath})`);
+  }
+
+  const candidate = path.join(blogDir, relativeUnderBlog);
+  if (!fs.existsSync(candidate)) {
+    throw new Error(`heroImage file missing under public/blog/: ${relativeUnderBlog}`);
+  }
+
+  let resolvedFile: string;
+  try {
+    resolvedFile = fs.realpathSync(candidate);
+  } catch {
+    throw new Error(`heroImage cannot be resolved: ${heroPath}`);
+  }
+
+  let resolvedBlogRoot: string;
+  try {
+    resolvedBlogRoot = fs.realpathSync(blogDir);
+  } catch {
+    throw new Error('public/blog/ directory is missing or unreadable');
+  }
+
+  const underBlog =
+    resolvedFile === resolvedBlogRoot || resolvedFile.startsWith(`${resolvedBlogRoot}${path.sep}`);
+  if (!underBlog) {
+    throw new Error(`heroImage must resolve inside public/blog/ (got ${heroPath})`);
+  }
+
+  const stat = fs.statSync(candidate);
+  if (!stat.isFile()) {
+    throw new Error(`heroImage must be a regular image file (got ${heroPath})`);
+  }
+
+  const ext = path.extname(resolvedFile).toLowerCase();
+  if (!HERO_IMAGE_EXTENSIONS.has(ext) || path.basename(resolvedFile) === '.gitkeep') {
+    throw new Error(`heroImage must be an image file under public/blog/ (got ${heroPath})`);
+  }
+
+  return heroPath;
+}
+
+/** Validates and returns canonical hero URL/path for bundle + Open Graph. */
+export function normalizeAndValidateHeroImage(value: string, publicDir: string): string {
+  const trimmedValue = value.trim();
+  if (!trimmedValue) {
+    throw new Error('heroImage cannot be empty');
+  }
+  if (/^https?:\/\//i.test(trimmedValue)) {
+    return normalizeHttpsHeroUrl(trimmedValue);
+  }
+  return assertLocalHeroImageUnderPublicBlog(trimmedValue, publicDir);
 }
 
 function todayUtcIso(): string {

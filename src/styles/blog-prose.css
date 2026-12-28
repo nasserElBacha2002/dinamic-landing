@@ -5,6 +5,34 @@
   font-size: var(--mantine-font-size-md);
 }
 
+.ds-blog-prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.ds-blog-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0 1.25rem;
+  font-size: 0.95em;
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ds-blog-prose thead th {
+  background: #f1f3f5;
+}
+
+.ds-blog-prose th,
+.ds-blog-prose td {
+  border: 1px solid #e8eaed;
+  padding: 0.5rem 0.65rem;
+  text-align: left;
+  vertical-align: top;
+}
+
 .ds-blog-prose h2,
 .ds-blog-prose h3,
 .ds-blog-prose h4 {
