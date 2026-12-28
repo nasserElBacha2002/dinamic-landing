@@ -164,8 +164,12 @@ test.describe('DIN-616 GA4 G-F8CLYE6SGM', () => {
     await page.getByRole('menuitem').first().click();
     await expect(page).toHaveURL(/\/servicios\//);
 
+    await expect
+      .poll(() => hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view').length, {
+        timeout: 10_000,
+      })
+      .toBeGreaterThanOrEqual(1);
     const ga4PageViews = hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view');
-    expect(ga4PageViews.length).toBeGreaterThanOrEqual(1);
     expect(ga4PageViews.length).toBeLessThanOrEqual(2);
     expect(await countDataLayerGtagPageViews(page)).toBeLessThanOrEqual(2);
     for (const hit of ga4PageViews) {

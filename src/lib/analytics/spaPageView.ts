@@ -8,6 +8,9 @@ import {
   buildMeasurementPagePath,
   sanitizeSearchForMeasurement,
 } from '@/lib/analytics/measurementUrlSanitization';
+import { BLOG_INDEX_PATH } from '@/content/blog/constants';
+import { getPublishedBlogPostBySlug, getPublishedBlogPosts } from '@/content/blog/registry';
+import { buildBlogIndexPageSeo, buildBlogPostPageSeo } from '@/content/blog/seo';
 import { getRouteByPath } from '@/routes';
 
 /** Alineado con `NotFoundPage` / `SeoHead` para mediciones en rutas no publicadas. */
@@ -18,7 +21,18 @@ const NOT_FOUND_MEASUREMENT_PAGE_TITLE = 'Página no encontrada | Dinamic System
  * No usa `document.title`: el tracker SPA puede ejecutarse antes de que `SeoHead` actualice el head.
  */
 export function resolveMeasurementPageTitle(pathname: string): string {
-  return getRouteByPath(pathname)?.seo.title ?? NOT_FOUND_MEASUREMENT_PAGE_TITLE;
+  const route = getRouteByPath(pathname);
+  if (route) return route.seo.title;
+  const normalized = pathname !== '/' && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  if (normalized === BLOG_INDEX_PATH) {
+    return buildBlogIndexPageSeo(getPublishedBlogPosts()).title;
+  }
+  const blogSlug = normalized.match(/^\/blog\/([^/]+)$/)?.[1];
+  if (blogSlug) {
+    const post = getPublishedBlogPostBySlug(blogSlug);
+    if (post) return buildBlogPostPageSeo(post).title;
+  }
+  return NOT_FOUND_MEASUREMENT_PAGE_TITLE;
 }
 
 /** Última ruta reportada (sin hash): pathname + query sanitizado. */
