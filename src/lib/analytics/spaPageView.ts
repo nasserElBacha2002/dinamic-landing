@@ -1,3 +1,4 @@
+import { resolveMeasurementPageTitle as resolveBlogMeasurementPageTitle } from '@/content/blog/measurementRoutes';
 import { captureAttribution } from '@/lib/analytics/attribution';
 import { CAMPAIGN_KEYS } from '../../../server/attribution.js';
 import { isGa4Enabled, pushGa4PageView } from '@/lib/analytics/ga4';
@@ -8,20 +9,10 @@ import {
   buildMeasurementPagePath,
   sanitizeSearchForMeasurement,
 } from '@/lib/analytics/measurementUrlSanitization';
-import { getRouteByPath } from '@/routes';
 
-/** Alineado con `NotFoundPage` / `SeoHead` para mediciones en rutas no publicadas. */
-const NOT_FOUND_MEASUREMENT_PAGE_TITLE = 'Página no encontrada | Dinamic Systems';
+export { resolveMeasurementPageTitle } from '@/content/blog/measurementRoutes';
 
-/**
- * Título de medición para la ruta actual (misma fuente que `toPageSeo` → `SeoHead`).
- * No usa `document.title`: el tracker SPA puede ejecutarse antes de que `SeoHead` actualice el head.
- */
-export function resolveMeasurementPageTitle(pathname: string): string {
-  return getRouteByPath(pathname)?.seo.title ?? NOT_FOUND_MEASUREMENT_PAGE_TITLE;
-}
-
-/** Última ruta reportada (sin hash): pathname + query sanitizado. */
+/** Last reported route (no hash): pathname + sanitized query. */
 let lastReportedPath = '';
 
 function routeKey(pathname: string, search: string): string {
@@ -44,8 +35,8 @@ function pushEvent(pathname: string, search: string, title: string): void {
 }
 
 /**
- * Page view SPA: ignora cambios solo de hash (`#contacto`).
- * Una vez por combinación pathname + query (sanitizado) mientras haya consentimiento.
+ * Page view SPA: ignores hash-only changes (`#contacto`).
+ * Once per pathname + query (sanitized) combination while consent is granted.
  */
 export function pushSpaPageView(pathname: string, search: string, title: string): void {
   if (!shouldEmitCommercialMeasurementEvents()) return;
@@ -60,12 +51,12 @@ export function pushSpaPageView(pathname: string, search: string, title: string)
   }
 }
 
-/** Tras revocar medición: permite un nuevo page view al volver a conceder (solo ruta actual, sin replay). */
+/** After measurement is revoked: allow a new page view when consent is granted again (current route only). */
 export function onMeasurementConsentRevokedForPageViews(): void {
   lastReportedPath = '';
 }
 
-/** Al conceder medición: medir la página actual una vez (sin rutas anteriores). */
+/** When measurement is granted: measure the current page once (no replay of past routes). */
 export function onMeasurementConsentGrantedForPageViews(pathname: string, search: string, title: string): void {
   const attribution = captureAttribution(pathname, search);
   const query = new URLSearchParams(sanitizeSearchForMeasurement(search));
@@ -76,7 +67,7 @@ export function onMeasurementConsentGrantedForPageViews(pathname: string, search
   lastReportedPath = routeKey(pathname, search);
   if (!shouldEmitCommercialMeasurementEvents()) return;
   try {
-    pushEvent(pathname, query.toString(), title);
+    pushEvent(pathname, query.toString(), title || resolveBlogMeasurementPageTitle(pathname));
   } catch {
     // Measurement remains best-effort.
   }

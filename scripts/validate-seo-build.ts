@@ -5,6 +5,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load } from 'cheerio';
+import { BLOG_INDEX_LOC, BLOG_INDEX_SEO } from '../src/content/blog/constants.ts';
+import { getPublishedBlogPosts } from '../src/content/blog/registry.ts';
+import { buildBlogIndexPageSeo, buildBlogPostPageSeo } from '../src/content/blog/seo.ts';
 import { interiorContentByRouteId } from '../src/content/registry.ts';
 import type { HubPageContent } from '../src/content/types.ts';
 import {
@@ -25,6 +28,7 @@ import {
   PHASE1_INTERNAL_REDIRECTS,
 } from '../src/seo/phase1InternalRedirects.ts';
 import { defaultOgImage } from '../src/seo/types.ts';
+import { assertPublishedBlogImagesInDist, collectLocalBlogImagePaths } from './lib/blogDist.ts';
 import { collectDistHtmlFiles, validateAllDistHtml } from './lib/distHeadValidation.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -89,6 +93,8 @@ async function validateHtmlFile(
     requireJsonLd: boolean;
     mustIncludeText?: string[];
     mustIncludeHrefs?: string[];
+    ogImage?: string;
+    twitterCard?: 'summary' | 'summary_large_image';
   },
 ): Promise<void> {
   const html = await fs.readFile(filePath, 'utf-8');
@@ -112,9 +118,16 @@ async function validateHtmlFile(
   const robots = $('head meta[name="robots"]').attr('content')?.trim();
   if (robots !== opts.robots) fail(`${label}: robots expected ${opts.robots}, got ${robots}`);
 
+  const expectedOg = opts.ogImage ?? defaultOgImage;
   const ogImage = $('head meta[property="og:image"]').attr('content');
-  if (!ogImage || ogImage !== defaultOgImage) fail(`${label}: og:image invalid`);
+  if (!ogImage || ogImage !== expectedOg) fail(`${label}: og:image invalid`);
   if (!$('head meta[property="og:title"]').attr('content')) fail(`${label}: missing og:title`);
+
+  const expectedTwitter = opts.twitterCard ?? 'summary';
+  const twitterCard = $('head meta[name="twitter:card"]').attr('content')?.trim();
+  if (twitterCard !== expectedTwitter) {
+    fail(`${label}: twitter:card expected ${expectedTwitter}, got ${twitterCard}`);
+  }
 
   const root = $('#root');
   if (root.length !== 1) fail(`${label}: #root missing`);
@@ -365,7 +378,70 @@ async function main(): Promise<void> {
       h1ByPage.set(h1, route.id);
     }
   }
+  const blogPostsForUniq = getPublishedBlogPosts();
+  const blogIndexTitle = buildBlogIndexPageSeo(blogPostsForUniq).title.trim().toLowerCase();
+  const priorBlogIndexTitle = titleByPage.get(blogIndexTitle);
+  if (priorBlogIndexTitle) {
+    fail(`duplicate title between blog index and ${priorBlogIndexTitle}: ${buildBlogIndexPageSeo(blogPostsForUniq).title}`);
+  }
+  titleByPage.set(blogIndexTitle, 'blog-index');
+  const blogIndexH1 = BLOG_INDEX_SEO.h1.trim().toLowerCase();
+  const priorBlogH1 = h1ByPage.get(blogIndexH1);
+  if (priorBlogH1) fail(`duplicate H1 between blog index and ${priorBlogH1}: ${BLOG_INDEX_SEO.h1}`);
+  h1ByPage.set(blogIndexH1, 'blog-index');
+  for (const post of blogPostsForUniq) {
+    const postSeo = buildBlogPostPageSeo(post);
+    const postTitle = postSeo.title.trim().toLowerCase();
+    const priorPostTitle = titleByPage.get(postTitle);
+    if (priorPostTitle) fail(`duplicate title between blog post ${post.slug} and ${priorPostTitle}: ${postSeo.title}`);
+    titleByPage.set(postTitle, `blog:${post.slug}`);
+    const postH1 = post.title.trim().toLowerCase();
+    const priorPostH1 = h1ByPage.get(postH1);
+    if (priorPostH1) fail(`duplicate H1 between blog post ${post.slug} and ${priorPostH1}: ${post.title}`);
+    h1ByPage.set(postH1, `blog:${post.slug}`);
+  }
   ok(`unique titles (${titleByPage.size}) and H1s (${h1ByPage.size})`);
+
+  const blogPosts = getPublishedBlogPosts();
+  const blogIndexFile = distPathForLoc(BLOG_INDEX_LOC);
+  await assertFile(blogIndexFile, path.relative(distDir, blogIndexFile));
+  const blogIndexSeo = buildBlogIndexPageSeo(blogPosts);
+  await validateHtmlFile(blogIndexFile, {
+    title: blogIndexSeo.title,
+    description: blogIndexSeo.description,
+    canonical: absoluteUrl(BLOG_INDEX_LOC),
+    robots: 'index, follow',
+    h1Includes: BLOG_INDEX_SEO.h1,
+    requireBreadcrumbs: true,
+    schemaTypes: ['Organization', 'BreadcrumbList', 'CollectionPage', 'ItemList'],
+    requireJsonLd: true,
+    ogImage: defaultOgImage,
+    twitterCard: 'summary_large_image',
+    mustIncludeText: blogPosts.length === 0 ? ['evaluación de inventario'] : undefined,
+    mustIncludeHrefs: blogPosts.length === 0 ? ['/#contacto'] : ['/', BLOG_INDEX_LOC],
+  });
+  for (const post of blogPosts) {
+    const postFile = distPathForLoc(post.loc);
+    const postSeo = buildBlogPostPageSeo(post);
+    await validateHtmlFile(postFile, {
+      title: postSeo.title,
+      description: postSeo.description,
+      canonical: absoluteUrl(post.loc),
+      robots: 'index, follow',
+      h1Includes: post.title.slice(0, 24),
+      requireBreadcrumbs: true,
+      schemaTypes: ['Organization', 'BreadcrumbList', 'BlogPosting'],
+      requireJsonLd: true,
+      ogImage: postSeo.ogImage ?? defaultOgImage,
+      twitterCard: 'summary_large_image',
+      mustIncludeText: [post.title],
+      mustIncludeHrefs: [BLOG_INDEX_LOC],
+    });
+  }
+  ok(`blog index + ${blogPosts.length} published post(s)`);
+  await assertPublishedBlogImagesInDist(distDir, blogPosts);
+  const blogImageRefs = blogPosts.reduce((n, p) => n + collectLocalBlogImagePaths(p).length, 0);
+  ok(`blog local images in dist (${blogImageRefs} file ref(s) checked)`);
 
   await validateHtmlFile(path.join(distDir, '404.html'), {
     title: 'Página no encontrada | Dinamic Systems',

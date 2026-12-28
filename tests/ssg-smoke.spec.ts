@@ -1,3 +1,4 @@
+import { getSitemapLocs } from '../src/routes';
 import { expect, test, type Page } from '@playwright/test';
 
 async function collectErrors(page: Page) {
@@ -219,7 +220,8 @@ test.describe('SSG multipage smoke', () => {
       const abs = match[1] ?? '';
       return abs.replace('https://dinamicsystems.com', '') || '/';
     });
-    expect(locs.length).toBe(48);
+    expect(locs.length).toBe(getSitemapLocs().length);
+    expect(locs).toContain('/blog/');
     expect(locs).toContain('/preguntas-frecuentes/');
     expect(locs).toContain('/buenas-practicas/');
     expect(locs).toContain('/recursos/por-que-no-coincide-el-stock/');

@@ -64,6 +64,7 @@ async function installGa4CollectInterceptor(page: Page): Promise<{ hits: GaColle
     await route.fulfill({ status: 204, body: '' });
   });
   for (const pattern of [
+    '**://analytics.google.com/**',
     '**://www.google-analytics.com/**',
     '**://region1.google-analytics.com/**',
     '**://*.google-analytics.com/**',

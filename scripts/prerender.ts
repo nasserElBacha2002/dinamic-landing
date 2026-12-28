@@ -6,10 +6,15 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, type ViteDevServer } from 'vite';
+import { BLOG_INDEX_PATH, BLOG_INDEX_SEO } from '../src/content/blog/constants.ts';
+import { getPublishedBlogPosts } from '../src/content/blog/registry.ts';
+import { buildBlogIndexPageSeo, buildBlogPostPageSeo } from '../src/content/blog/seo.ts';
 import { interiorContentByRouteId } from '../src/content/registry.ts';
 import { getSitemapLocs, publishedRoutes } from '../src/routes.ts';
 import { toPageSeo } from '../src/seo/pageSeo.ts';
 import { serializePageHead } from '../src/seo/serializePageHead.ts';
+import { pruneUnpublishedBlogPostHtml } from './lib/blogDist.ts';
+import { applyPrerender, htmlContainsVisibleSubstring } from './lib/prerenderHtml.ts';
 import { defaultOgImage } from '../src/seo/types.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -65,18 +70,6 @@ function rewriteSrcAssetUrls(html: string, manifest: ViteManifest): string {
   });
 }
 
-function applyPrerender(template: string, appHtml: string, headHtml: string): string {
-  let html = template;
-  html = html.replace(/<html\b[^>]*>/i, '<html lang="es">');
-  html = html.replace(/<title>[\s\S]*?<\/title>/i, '');
-  html = html.replace(/<\/head>/i, `    ${headHtml}\n  </head>`);
-  if (!html.includes('id="root"')) {
-    throw new Error('prerender: dist/index.html missing #root');
-  }
-  html = html.replace(/<div id="root">[\s\S]*?<\/div>/i, `<div id="root">${appHtml}</div>`);
-  return html;
-}
-
 async function writeSitemap(): Promise<void> {
   const locs = getSitemapLocs();
   const body = locs.map((loc) => `  <url>\n    <loc>${loc}</loc>\n  </url>`).join('\n');
@@ -105,7 +98,7 @@ async function writePage(mod: RenderModule, template: string, manifest: ViteMani
   if (!appHtml.includes('<h1')) {
     throw new Error(`prerender: missing H1 for ${urlPath}`);
   }
-  if (expectH1Substring && !appHtml.includes(expectH1Substring)) {
+  if (expectH1Substring && !htmlContainsVisibleSubstring(appHtml, expectH1Substring)) {
     throw new Error(`prerender: H1/content mismatch for ${urlPath} (expected substring: ${expectH1Substring})`);
   }
   if (appHtml.includes('/src/assets/')) {
@@ -162,6 +155,25 @@ async function prerender(): Promise<void> {
       notFoundHead,
       'No encontramos',
     );
+
+    const blogPosts = getPublishedBlogPosts();
+    const blogDistDir = path.join(distDir, 'blog');
+    await pruneUnpublishedBlogPostHtml(blogDistDir, new Set(blogPosts.map((p) => p.slug)));
+    const blogIndexHead = serializePageHead(buildBlogIndexPageSeo(blogPosts));
+    await writePage(
+      mod,
+      template,
+      manifest,
+      BLOG_INDEX_PATH,
+      await resolveOutFile('/blog/'),
+      blogIndexHead,
+      BLOG_INDEX_SEO.h1,
+    );
+
+    for (const post of blogPosts) {
+      const headHtml = serializePageHead(buildBlogPostPageSeo(post));
+      await writePage(mod, template, manifest, post.path, await resolveOutFile(post.loc), headHtml, post.title.slice(0, 24));
+    }
 
     await writeSitemap();
     console.log('[prerender] wrote dist/sitemap.xml');

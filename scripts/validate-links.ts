@@ -5,6 +5,8 @@ import { load } from 'cheerio';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BLOG_INDEX_PATH } from '../src/content/blog/constants.ts';
+import { getPublishedBlogPosts } from '../src/content/blog/registry.ts';
 import { interiorContentByRouteId } from '../src/content/registry.ts';
 import {
   publishedRoutes,
@@ -35,6 +37,10 @@ function normalizePath(to: string): string | null {
 
 const routes = publishedRoutes as readonly PublishedRoute[];
 const publishedPaths = new Set(routes.map((r) => r.path));
+publishedPaths.add(BLOG_INDEX_PATH);
+for (const post of getPublishedBlogPosts()) {
+  publishedPaths.add(post.path);
+}
 const redirectSources = new Set(
   INTERNAL_REDIRECTS.flatMap((r) => [`/${r.from}`, `/${r.from}/`, `/${r.from}.html`]),
 );
@@ -76,13 +82,18 @@ async function main(): Promise<void> {
     addEdge('home', route.path);
   }
 
-  for (const route of routes) {
-    const html = await fs.readFile(distPathForLoc(route.loc), 'utf-8');
+  const distPages: Array<{ id: string; loc: string }> = routes.map((r) => ({ id: r.id, loc: r.loc }));
+  distPages.push({ id: 'blog-index', loc: '/blog/' });
+  for (const post of getPublishedBlogPosts()) {
+    distPages.push({ id: `blog-${post.slug}`, loc: post.loc });
+  }
+  for (const page of distPages) {
+    const html = await fs.readFile(distPathForLoc(page.loc), 'utf-8');
     const $ = load(html);
     $('#root a[href]').each((_, el) => {
       const href = $(el).attr('href');
       if (!href || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('http')) return;
-      addEdge(route.id, href);
+      addEdge(page.id, href);
     });
   }
 
@@ -96,11 +107,11 @@ async function main(): Promise<void> {
     }
   }
 
-  for (const route of routes) {
-    if (route.path === '/') continue;
-    const sources = inbound.get(route.path);
+  for (const pathKey of publishedPaths) {
+    if (pathKey === '/') continue;
+    const sources = inbound.get(pathKey);
     if (!sources || sources.size === 0) {
-      fail(`orphan indexable route with no inbound internal links: ${route.path}`);
+      fail(`orphan indexable route with no inbound internal links: ${pathKey}`);
     }
   }
 

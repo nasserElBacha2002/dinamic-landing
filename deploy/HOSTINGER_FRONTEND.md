@@ -119,6 +119,21 @@ Después subí el contenido de `dist/` excepto `dist/a/` y excepto `dist/.vite/`
 
 El listado de `/a/` sigue dependiendo del `.htaccess` que ya está dentro de `public_html/a/`. No lo reemplaces vaciando esa carpeta.
 
+## Blog estático (`blog/`)
+
+- **Build:** `npm run build:validated` genera `dist/blog/index.html` y, por cada post con `status: published`, `dist/blog/<slug>/index.html`.
+- **Deploy:** `blog/` está en `deploy/hostinger-rsync-paths.txt`. El rsync es **aditivo** (sin `--delete`): no toca `a/`, `.vite/` ni `.htaccess` de la raíz.
+- **Dry-run:** antes de un live deploy, corré el workflow o el script en modo simulación (`DRY_RUN=true`) y confirmá que la lista itemizada incluye `blog/` y no muestra `*deleting`:
+
+  ```bash
+  DRY_RUN=true bash scripts/deploy/hostinger-rsync.sh
+  ```
+
+  (Requiere variables SSH de CI o entorno local equivalente; sin credenciales, validá que `deploy/hostinger-rsync-paths.txt` contiene `blog/` y que `npm run build:validated` crea `dist/blog/index.html`.)
+
+- **Despublicar un artículo:** en una rama desde `main` (p. ej. `cursor/<tema>-5ae7`), pasar el frontmatter a `draft` o eliminar el `.md`, mergear y volver a desplegar. El rsync **no usa `--delete`**: `public_html/blog/<slug>/` puede quedar en el servidor hasta limpieza manual en hPanel o un redirect en `.htaccess` en un PR aparte. El sitemap y el bundle dejan de incluir el slug en el próximo `build:validated`.
+- **Editorial:** ver `docs/blog-editorial-guide.md`.
+
 ## Rollback
 
 Conservá el `dist/` anterior (zip) antes de subir.
@@ -144,7 +159,7 @@ Workflow: `.github/workflows/deploy-hostinger.yml`. Script: `scripts/deploy/host
 - **Solo se suben las rutas de la lista explícita**, que se pasa con `rsync --files-from`. Además hay `--exclude` fijos para `/a/`, `/.vite/` y `/.htaccess`.
   - La lista sale de un `npm run build:validated` sobre main `3313b44`.
   - Archivos: `index.html`, `404.html`, `favicon.svg`, `logo.png`, `robots.txt` y `sitemap.xml`.
-  - Carpetas: `assets/`, `fonts/` y 7 carpetas de sección: `servicios/`, `industrias/`, `recursos/`, `buenas-practicas/`, `innovacion/`, `investigacion/` y `preguntas-frecuentes/` (esta última entró con el PR #3).
+  - Carpetas: `assets/`, `fonts/` y 8 carpetas de sección: `servicios/`, `industrias/`, `recursos/`, `buenas-practicas/`, `innovacion/`, `investigacion/`, `preguntas-frecuentes/` y `blog/` (DIN-641). Cada artículo publicado genera `blog/<slug>/index.html` dentro de `blog/`.
 - **`.htaccess` de la raíz queda afuera** hasta compararlo con el del servidor. Si hay que actualizarlo, se hace a mano o se agrega a la lista en un PR aparte.
 - **Backup previo solo de lo que se sobrescribe** (solo en deploy live).
   - Antes del primer backup, el script crea `HOSTINGER_BACKUP_DIR` en el servidor con `mkdir -p` (la carpeta puede no existir aún).

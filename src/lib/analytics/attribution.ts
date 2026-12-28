@@ -1,5 +1,5 @@
 import { CAMPAIGN_KEYS, sanitizeAttribution, type Attribution } from '../../../server/attribution.js';
-import { getRouteByPath } from '@/routes';
+import { resolveAnalyticsPagePath } from '@/content/blog/measurementRoutes';
 
 const STORAGE_KEY = 'ds_attribution';
 const NO_CAMPAIGN = 'direct';
@@ -25,7 +25,7 @@ export function captureAttribution(pathname: string, search: string): Attributio
   const params = new URLSearchParams(search);
   firstTouch = sanitizeAttribution({
     ...Object.fromEntries(CAMPAIGN_KEYS.map((key) => [key, params.get(key)])),
-    landing_page: getRouteByPath(pathname)?.path,
+    landing_page: resolveAnalyticsPagePath(pathname),
   }) ?? null;
   try {
     window.sessionStorage.setItem(STORAGE_KEY, firstTouch ? JSON.stringify(firstTouch) : NO_CAMPAIGN);
