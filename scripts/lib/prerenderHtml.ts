@@ -13,8 +13,12 @@ export function applyPrerender(template: string, appHtml: string, headHtml: stri
   return html;
 }
 
-export function normalizeComparableText(text: string): string {
-  return load(`<div>${text}</div>`)('div').text().replace(/\s+/g, ' ').trim();
+/** Expected titles from content are plain text (whitespace + case normalization only). */
+export function normalizeExpectedPlainText(text: string): string {
+  if (text.length > 0 && !/\S/.test(text)) {
+    throw new Error('prerender: expected title substring is empty after whitespace normalization');
+  }
+  return text.replace(/\s+/g, ' ').trim();
 }
 
 export function firstH1VisibleText(html: string): string {
@@ -23,9 +27,9 @@ export function firstH1VisibleText(html: string): string {
   return $('h1').first().text().replace(/\s+/g, ' ').trim();
 }
 
-export function htmlContainsVisibleSubstring(html: string, substring: string): boolean {
-  if (!substring) return true;
+export function htmlContainsVisibleSubstring(html: string, expectedPlainSubstring: string): boolean {
+  const needle = normalizeExpectedPlainText(expectedPlainSubstring);
+  if (!needle) return true;
   const hay = firstH1VisibleText(html).toLowerCase();
-  const needle = normalizeComparableText(substring).toLowerCase();
-  return hay.includes(needle);
+  return hay.includes(needle.toLowerCase());
 }

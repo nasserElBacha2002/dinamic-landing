@@ -11,14 +11,18 @@
   height: auto;
 }
 
-.ds-blog-prose table {
+.ds-blog-prose-table-wrap {
   width: 100%;
-  border-collapse: collapse;
   margin: 1rem 0 1.25rem;
-  font-size: 0.95em;
-  display: block;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+.ds-blog-prose table {
+  width: 100%;
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95em;
 }
 
 .ds-blog-prose thead th {

@@ -1,3 +1,4 @@
+import { load } from 'cheerio';
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 
@@ -57,6 +58,7 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
     'pre',
     'hr',
     'img',
+    'div',
     'table',
     'thead',
     'tbody',
@@ -67,6 +69,7 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowedAttributes: {
     a: ['href', 'title', 'rel', 'target'],
     img: ['src', 'alt', 'title'],
+    div: ['class'],
     th: ['align'],
     td: ['align'],
   },
@@ -107,9 +110,27 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   },
 };
 
+function wrapTablesForProse(html: string): string {
+  const $ = load(html);
+  $('table').each((_, table) => {
+    const $table = $(table);
+    if ($table.parent().hasClass('ds-blog-prose-table-wrap')) return;
+    $table.wrap('<div class="ds-blog-prose-table-wrap"></div>');
+  });
+  const root = $.root().children();
+  if (root.length === 1 && root[0]?.type === 'tag') return $.html(root);
+  return root.toArray().map((el) => $.html(el)).join('').trim();
+}
+
 export function markdownToSafeHtml(markdown: string): string {
   const trimmed = markdown.trim();
   if (!trimmed) return '';
   const raw = marked.parse(trimmed, { async: false }) as string;
-  return sanitizeHtml(raw, SANITIZE_OPTIONS).trim();
+  const safe = sanitizeHtml(raw, {
+    ...SANITIZE_OPTIONS,
+    allowedClasses: {
+      div: ['ds-blog-prose-table-wrap'],
+    },
+  }).trim();
+  return wrapTablesForProse(safe);
 }

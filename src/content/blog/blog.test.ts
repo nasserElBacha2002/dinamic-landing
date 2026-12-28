@@ -145,6 +145,7 @@ describe('blog content model', () => {
       '![alt ok](https://cdn.example.com/x.png)\n\n| A | B |\n| --- | --- |\n| 1 | 2 |',
     );
     assert.match(html, /<img[^>]+alt="alt ok"/);
+    assert.match(html, /ds-blog-prose-table-wrap/);
     assert.match(html, /<table>/);
     assert.match(html, /<td>1<\/td>/);
     assert.ok(!html.includes('javascript:'));

@@ -4,7 +4,7 @@ import {
   applyPrerender,
   firstH1VisibleText,
   htmlContainsVisibleSubstring,
-  normalizeComparableText,
+  normalizeExpectedPlainText,
 } from './prerenderHtml.ts';
 
 describe('prerender HTML assembly', () => {
@@ -19,18 +19,30 @@ describe('prerender HTML assembly', () => {
     assert.match(out, /Price \$\$50/);
   });
 
-  it('decodes H1 entities with cheerio for title verification', () => {
+  it('decodes rendered H1 entities with cheerio; expected stays plain text', () => {
     const app = '<h1>A &amp; B &lt;stock&gt;</h1>';
     assert.equal(firstH1VisibleText(app), 'A & B <stock>');
     assert.ok(htmlContainsVisibleSubstring(app, 'A & B'));
     assert.ok(htmlContainsVisibleSubstring(app, '<stock>'));
+    assert.ok(!htmlContainsVisibleSubstring(app, 'zzstock'));
   });
 
-  it('matches titles with quot, apos and amp entities', () => {
+  it('matches plain expected titles with quotes, apos, ampersand and accents', () => {
     const app = `<h1>&quot;Inventario&quot; y &#x27;stock&#x27; &amp; m&aacute;s</h1>`;
     assert.equal(firstH1VisibleText(app), `"Inventario" y 'stock' & más`);
     assert.ok(htmlContainsVisibleSubstring(app, '"Inventario"'));
     assert.ok(htmlContainsVisibleSubstring(app, "'stock'"));
-    assert.equal(normalizeComparableText('&amp; más'), '& más');
+    assert.ok(htmlContainsVisibleSubstring(app, 'más'));
+    assert.ok(!htmlContainsVisibleSubstring(app, '&amp; más'));
+  });
+
+  it('fails normalization when expected is only whitespace', () => {
+    assert.throws(() => normalizeExpectedPlainText(' \n\t '), /empty after whitespace/);
+    assert.equal(normalizeExpectedPlainText('  hola  '), 'hola');
+  });
+
+  it('treats literal angle brackets in expected text without HTML parsing', () => {
+    const app = '<h1>Etiqueta literal &lt;stock&gt; en título</h1>';
+    assert.ok(htmlContainsVisibleSubstring(app, '<stock>'));
   });
 });

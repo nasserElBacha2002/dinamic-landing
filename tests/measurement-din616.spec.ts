@@ -6,25 +6,29 @@ const ESSENTIAL_CONSENT = JSON.stringify({ v: 1, choice: 'essential' });
 
 type GaCollectHit = { url: string; tid: string | null; en: string | null };
 
-function readCollectParams(url: string, postData: string | null): URLSearchParams {
+function mergeCollectParams(url: string, chunk: string): URLSearchParams {
   const parsed = new URL(url);
   const params = new URLSearchParams(parsed.search);
-  if (postData) {
-    const body = new URLSearchParams(postData);
-    for (const [key, value] of body) {
-      if (!params.has(key)) params.set(key, value);
-    }
+  const body = new URLSearchParams(chunk);
+  for (const [key, value] of body) {
+    if (!params.has(key)) params.set(key, value);
   }
   return params;
 }
 
-function parseGaCollectHit(url: string, postData: string | null): GaCollectHit {
-  const params = readCollectParams(url, postData);
-  return {
-    url,
-    tid: params.get('tid'),
-    en: params.get('en'),
-  };
+function parseGaCollectHits(url: string, postData: string | null): GaCollectHit[] {
+  if (!postData?.includes('\n')) {
+    const params = mergeCollectParams(url, postData ?? '');
+    return [{ url, tid: params.get('tid'), en: params.get('en') }];
+  }
+  return postData
+    .split(/\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const params = mergeCollectParams(url, line);
+      return { url, tid: params.get('tid'), en: params.get('en') };
+    });
 }
 
 async function installGa4RequestCollector(page: Page, opts: { loadGtagJs?: boolean } = {}): Promise<{ hits: GaCollectHit[] }> {
@@ -37,19 +41,33 @@ async function installGa4RequestCollector(page: Page, opts: { loadGtagJs?: boole
     }
     await route.fulfill({ status: 204, body: '' });
   });
-  const patterns = [
+  for (const pattern of [
+    '**://stats.g.doubleclick.net/**',
+    '**://googleads.g.doubleclick.net/**',
+    '**://www.google.com/ccm/**',
+    '**://www.googleadservices.com/**',
+  ]) {
+    await page.route(pattern, (route) => route.fulfill({ status: 204, body: '' }));
+  }
+  const collectPatterns = [
     '**://analytics.google.com/**',
     '**://www.google-analytics.com/**',
     '**://region1.google-analytics.com/**',
     '**://*.google-analytics.com/**',
   ];
-  for (const pattern of patterns) {
+  for (const pattern of collectPatterns) {
     await page.route(pattern, async (route) => {
-      hits.push(parseGaCollectHit(route.request().url(), route.request().postData()));
+      for (const hit of parseGaCollectHits(route.request().url(), route.request().postData())) {
+        hits.push(hit);
+      }
       await route.fulfill({ status: 204, body: '' });
     });
   }
   return { hits };
+}
+
+function ga4PageViewHits(hits: GaCollectHit[]): GaCollectHit[] {
+  return hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view');
 }
 
 async function countDataLayerEvent(page: Page, eventName: string): Promise<number> {
@@ -211,15 +229,27 @@ test.describe('DIN-616 GA4 G-F8CLYE6SGM', () => {
     const gtagViews = await getGtagPageViewParams(page);
     expect(gtagViews.length).toBeLessThanOrEqual(2);
 
-    await expect
-      .poll(() => hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view').length)
-      .toBeGreaterThanOrEqual(1);
-    const ga4PageViews = hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view');
+    await expect.poll(() => ga4PageViewHits(hits).length).toBeGreaterThanOrEqual(1);
+    const ga4PageViews = ga4PageViewHits(hits);
     expect(ga4PageViews.length).toBeLessThanOrEqual(gtagViews.length);
     for (const hit of ga4PageViews) {
       expect(hit.url).toMatch(/google-analytics\.com|analytics\.google\.com/);
       expect(hit.url).not.toMatch(/@/);
     }
+  });
+
+  test('medición preaceptada: page_view GA4 en /blog/', async ({ page }) => {
+    await installDataLayerTap(page);
+    const { hits } = await installGa4RequestCollector(page, { loadGtagJs: true });
+    await page.addInitScript((consent) => {
+      localStorage.setItem('ds_cookie_consent', consent);
+    }, MEASUREMENT_CONSENT);
+
+    await page.goto('/blog/', { waitUntil: 'networkidle' });
+    await expect.poll(async () => (await getGtagPageViewParams(page)).length).toBeGreaterThanOrEqual(1);
+    await expect.poll(() => ga4PageViewHits(hits).length).toBeGreaterThanOrEqual(1);
+    const gtag = await getGtagPageViewParams(page);
+    expect(String(gtag[0]?.page_path ?? '')).toMatch(/\/blog\/?/);
   });
 
   test('solo necesarias: sin page_view adicional en dataLayer', async ({ page }) => {

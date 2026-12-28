@@ -13,6 +13,7 @@ import { interiorContentByRouteId } from '../src/content/registry.ts';
 import { getSitemapLocs, publishedRoutes } from '../src/routes.ts';
 import { toPageSeo } from '../src/seo/pageSeo.ts';
 import { serializePageHead } from '../src/seo/serializePageHead.ts';
+import { pruneUnpublishedBlogPostHtml } from './lib/blogDist.ts';
 import { applyPrerender, htmlContainsVisibleSubstring } from './lib/prerenderHtml.ts';
 import { defaultOgImage } from '../src/seo/types.ts';
 
@@ -155,9 +156,9 @@ async function prerender(): Promise<void> {
       'No encontramos',
     );
 
-    await fs.rm(path.join(distDir, 'blog'), { recursive: true, force: true });
-
     const blogPosts = getPublishedBlogPosts();
+    const blogDistDir = path.join(distDir, 'blog');
+    await pruneUnpublishedBlogPostHtml(blogDistDir, new Set(blogPosts.map((p) => p.slug)));
     const blogIndexHead = serializePageHead(buildBlogIndexPageSeo(blogPosts));
     await writePage(
       mod,

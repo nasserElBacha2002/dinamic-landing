@@ -10,7 +10,7 @@ import { parseBlogCorpus } from '../src/content/blog/parsePost.ts';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const postsDir = process.env.BLOG_POSTS_DIR ?? path.join(root, 'src/content/blog/posts');
-const publicDir = path.join(root, 'public');
+const publicDir = process.env.BLOG_PUBLIC_DIR ?? path.join(root, 'public');
 const outFile = path.join(root, 'src/content/blog/posts.generated.ts');
 
 async function main(): Promise<void> {

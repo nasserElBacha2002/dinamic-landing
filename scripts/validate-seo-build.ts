@@ -28,6 +28,7 @@ import {
   PHASE1_INTERNAL_REDIRECTS,
 } from '../src/seo/phase1InternalRedirects.ts';
 import { defaultOgImage } from '../src/seo/types.ts';
+import { assertPublishedBlogImagesInDist, collectLocalBlogImagePaths } from './lib/blogDist.ts';
 import { collectDistHtmlFiles, validateAllDistHtml } from './lib/distHeadValidation.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -438,6 +439,9 @@ async function main(): Promise<void> {
     });
   }
   ok(`blog index + ${blogPosts.length} published post(s)`);
+  await assertPublishedBlogImagesInDist(distDir, blogPosts);
+  const blogImageRefs = blogPosts.reduce((n, p) => n + collectLocalBlogImagePaths(p).length, 0);
+  ok(`blog local images in dist (${blogImageRefs} file ref(s) checked)`);
 
   await validateHtmlFile(path.join(distDir, '404.html'), {
     title: 'Página no encontrada | Dinamic Systems',
