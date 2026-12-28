@@ -9,6 +9,7 @@ export type PageSeo = {
   robots?: string;
   /** Absolute image URL for OG/Twitter; defaults to site logo */
   ogImage?: string;
+  twitterCard?: 'summary' | 'summary_large_image';
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 };
 

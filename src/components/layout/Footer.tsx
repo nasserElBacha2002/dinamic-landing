@@ -118,6 +118,17 @@ export function Footer() {
                     </Stack>
                     <FooterColumnHeading label="Recursos" to={recursosHub?.loc} />
                     <Stack gap="sm">
+                      <Anchor
+                        component={Link}
+                        to="/blog/"
+                        fw={700}
+                        c="gray.9"
+                        underline="hover"
+                        className="ds-focus-ring ds-footer-link"
+                        style={{ borderRadius: rem(4) }}
+                      >
+                        Blog
+                      </Anchor>
                       {resources.map((r) => (
                         <Anchor
                           key={r.id}

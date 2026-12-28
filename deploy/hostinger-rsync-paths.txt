@@ -18,3 +18,4 @@ buenas-practicas/
 innovacion/
 investigacion/
 preguntas-frecuentes/
+blog/

@@ -71,6 +71,28 @@ def scan_routes_descriptions() -> list[dict]:
     return findings
 
 
+def scan_blog_md() -> list[dict]:
+    blog_dir = SRC / "content" / "blog" / "posts"
+    if not blog_dir.is_dir():
+        return []
+    findings: list[dict] = []
+    for path in sorted(blog_dir.glob("*.md")):
+        for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            lower = line.lower()
+            for phrase in BANNED:
+                if phrase in lower:
+                    findings.append(
+                        {
+                            "file": str(path.relative_to(ROOT)),
+                            "line": line_no,
+                            "field": "markdown",
+                            "phrase": phrase,
+                            "snippet": line.strip()[:120],
+                        }
+                    )
+    return findings
+
+
 def scan_content_ts() -> list[dict]:
     findings: list[dict] = []
     for path in sorted(SRC.glob("content/**/*.ts")):
@@ -143,7 +165,12 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    findings = scan_routes_descriptions() + scan_content_ts() + scan_dist_html(args.dist)
+    findings = (
+        scan_routes_descriptions()
+        + scan_content_ts()
+        + scan_blog_md()
+        + scan_dist_html(args.dist)
+    )
     report = {
         "bannedPhrases": list(BANNED),
         "findingCount": len(findings),

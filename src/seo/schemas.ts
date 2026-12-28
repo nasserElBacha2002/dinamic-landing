@@ -87,6 +87,41 @@ export function buildFaqPageJsonLd(items: FaqItem[], id: string): Record<string,
   };
 }
 
+export function buildBlogPostingJsonLd(input: {
+  headline: string;
+  description: string;
+  url: string;
+  datePublished: string;
+  dateModified: string;
+  image?: string;
+}): Record<string, unknown> {
+  return {
+    '@type': 'BlogPosting',
+    headline: input.headline,
+    description: input.description,
+    url: input.url,
+    mainEntityOfPage: input.url,
+    datePublished: input.datePublished,
+    dateModified: input.dateModified,
+    inLanguage: 'es-AR',
+    ...(input.image ? { image: [input.image] } : {}),
+    author: {
+      '@type': 'Organization',
+      name: 'Dinamic Systems',
+      '@id': ORGANIZATION_ID,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'Dinamic Systems',
+      '@id': ORGANIZATION_ID,
+      logo: {
+        '@type': 'ImageObject',
+        url: defaultOgImage,
+      },
+    },
+  };
+}
+
 export function buildArticleJsonLd(input: {
   headline: string;
   description: string;

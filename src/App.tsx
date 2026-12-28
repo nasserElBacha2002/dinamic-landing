@@ -20,6 +20,8 @@ import {
   ServiciosHubPage,
   interiorPage,
 } from '@/pages/interiorPages';
+import { BlogIndexPage } from '@/pages/BlogIndexPage';
+import { BlogPostPage } from '@/pages/BlogPostPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { publishedRoutes, type RouteId } from '@/routes';
 import { interiorContentByRouteId } from '@/content/registry';
@@ -104,6 +106,8 @@ export default function App() {
         {publishedRoutes.map((route) => (
           <Route key={route.id} path={route.path} element={createElement(pageByRouteId[route.id])} />
         ))}
+        <Route path="/blog" element={<BlogIndexPage />} />
+        <Route path="/blog/:slug" element={<BlogPostPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

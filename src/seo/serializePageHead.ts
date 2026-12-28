@@ -11,6 +11,7 @@ export function serializePageHead(seo: PageSeo): string {
   const ogImage = seo.ogImage ?? defaultOgImage;
   const robots = seo.robots ?? 'index, follow';
   const ogType = seo.ogType ?? 'website';
+  const twitterCard = seo.twitterCard ?? 'summary';
 
   const lines = [
     `<title>${escapeHtml(seo.title)}</title>`,
@@ -24,7 +25,7 @@ export function serializePageHead(seo: PageSeo): string {
     `<meta property="og:image" content="${escapeAttr(ogImage)}" />`,
     `<meta property="og:locale" content="es_AR" />`,
     `<meta property="og:site_name" content="Dinamic Systems" />`,
-    `<meta name="twitter:card" content="summary" />`,
+    `<meta name="twitter:card" content="${escapeAttr(twitterCard)}" />`,
     `<meta name="twitter:title" content="${escapeAttr(seo.title)}" />`,
     `<meta name="twitter:description" content="${escapeAttr(seo.description)}" />`,
     `<meta name="twitter:image" content="${escapeAttr(ogImage)}" />`,

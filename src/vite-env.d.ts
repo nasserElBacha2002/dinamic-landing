@@ -19,6 +19,4 @@ interface ImportMetaEnv {
   readonly VITE_MEASUREMENT_CONSENT_POLICY?: string;
 }
 
-interface ImportMeta {
-  readonly env: ImportMetaEnv;
-}
+

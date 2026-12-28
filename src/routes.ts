@@ -1,3 +1,4 @@
+import { getBlogSitemapLocs } from '@/content/blog/sitemap';
 import type { PageSeo } from '@/seo/types';
 import { absoluteUrl, defaultOgImage, SITE_ORIGIN } from '@/seo/site';
 
@@ -968,7 +969,8 @@ export function isSitemapRoute(route: PublishedRoute): boolean {
 }
 
 export function getSitemapLocs(): string[] {
-  return routes.filter(isSitemapRoute).map((r) => absoluteUrl(r.loc));
+  const core = routes.filter(isSitemapRoute).map((r) => absoluteUrl(r.loc));
+  return [...core, ...getBlogSitemapLocs()];
 }
 
 export function getPublishedHubForGroup(group: ContentGroup): PublishedRoute | undefined {

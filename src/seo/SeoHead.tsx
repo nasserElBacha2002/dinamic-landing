@@ -26,7 +26,7 @@ export function SeoHead({ seo }: { seo: PageSeo }) {
     upsertMeta('property', 'og:locale', 'es_AR');
     upsertMeta('property', 'og:site_name', 'Dinamic Systems');
 
-    upsertMeta('name', 'twitter:card', 'summary');
+    upsertMeta('name', 'twitter:card', seo.twitterCard ?? 'summary');
     upsertMeta('name', 'twitter:title', seo.title);
     upsertMeta('name', 'twitter:description', seo.description);
     upsertMeta('name', 'twitter:image', ogImage);

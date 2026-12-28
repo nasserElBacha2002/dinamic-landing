@@ -6,6 +6,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, type ViteDevServer } from 'vite';
+import { BLOG_INDEX_PATH, BLOG_INDEX_SEO } from '../src/content/blog/constants.ts';
+import { getPublishedBlogPosts } from '../src/content/blog/registry.ts';
+import { buildBlogIndexPageSeo, buildBlogPostPageSeo } from '../src/content/blog/seo.ts';
 import { interiorContentByRouteId } from '../src/content/registry.ts';
 import { getSitemapLocs, publishedRoutes } from '../src/routes.ts';
 import { toPageSeo } from '../src/seo/pageSeo.ts';
@@ -162,6 +165,23 @@ async function prerender(): Promise<void> {
       notFoundHead,
       'No encontramos',
     );
+
+    const blogPosts = getPublishedBlogPosts();
+    const blogIndexHead = serializePageHead(buildBlogIndexPageSeo(blogPosts));
+    await writePage(
+      mod,
+      template,
+      manifest,
+      BLOG_INDEX_PATH,
+      await resolveOutFile('/blog/'),
+      blogIndexHead,
+      BLOG_INDEX_SEO.h1,
+    );
+
+    for (const post of blogPosts) {
+      const headHtml = serializePageHead(buildBlogPostPageSeo(post));
+      await writePage(mod, template, manifest, post.path, await resolveOutFile(post.loc), headHtml, post.title.slice(0, 24));
+    }
 
     await writeSitemap();
     console.log('[prerender] wrote dist/sitemap.xml');
