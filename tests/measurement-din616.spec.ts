@@ -38,6 +38,7 @@ async function installGa4RequestCollector(page: Page, opts: { loadGtagJs?: boole
     await route.fulfill({ status: 204, body: '' });
   });
   const patterns = [
+    '**://analytics.google.com/**',
     '**://www.google-analytics.com/**',
     '**://region1.google-analytics.com/**',
     '**://*.google-analytics.com/**',
@@ -210,11 +211,13 @@ test.describe('DIN-616 GA4 G-F8CLYE6SGM', () => {
     const gtagViews = await getGtagPageViewParams(page);
     expect(gtagViews.length).toBeLessThanOrEqual(2);
 
+    await expect
+      .poll(() => hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view').length)
+      .toBeGreaterThanOrEqual(1);
     const ga4PageViews = hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view');
-    await expect.poll(() => ga4PageViews.length).toBeGreaterThanOrEqual(1);
     expect(ga4PageViews.length).toBeLessThanOrEqual(gtagViews.length);
     for (const hit of ga4PageViews) {
-      expect(hit.url).toMatch(/google-analytics\.com/);
+      expect(hit.url).toMatch(/google-analytics\.com|analytics\.google\.com/);
       expect(hit.url).not.toMatch(/@/);
     }
   });
