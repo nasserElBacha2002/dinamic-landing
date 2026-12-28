@@ -1,6 +1,5 @@
-export type BlogPostStatus = 'published' | 'draft';
-
-export type BlogPostFrontmatter = {
+/** Post shape embedded in the production bundle (published only). */
+export type BlogPost = {
   slug: string;
   title: string;
   summary: string;
@@ -10,16 +9,15 @@ export type BlogPostFrontmatter = {
   heroImageAlt?: string;
   publishedAt: string;
   updatedAt: string;
-  status: BlogPostStatus;
+  bodyHtml: string;
+  loc: string;
+  path: string;
 };
 
-export type BlogPost = BlogPostFrontmatter & {
-  /** Path relative to repo root for error messages */
+export type BlogPostStatus = 'published' | 'draft';
+
+/** Parsed from markdown on disk (includes drafts; not shipped to the client bundle). */
+export type ParsedBlogPost = BlogPost & {
+  status: BlogPostStatus;
   sourcePath: string;
-  /** Sanitized HTML body */
-  bodyHtml: string;
-  /** Canonical directory path with trailing slash */
-  loc: string;
-  /** React Router path without trailing slash */
-  path: string;
 };

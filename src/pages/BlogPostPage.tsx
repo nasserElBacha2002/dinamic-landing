@@ -46,7 +46,7 @@ export function BlogPostPage() {
           <BlogArticle post={post} />
         </Container>
       </Box>
-      <PageCta cta={blogPostCta} />
+      <PageCta cta={blogPostCta} useCtaPrimaryLabel />
     </>
   );
 }

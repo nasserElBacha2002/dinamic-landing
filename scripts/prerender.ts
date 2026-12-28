@@ -13,6 +13,7 @@ import { interiorContentByRouteId } from '../src/content/registry.ts';
 import { getSitemapLocs, publishedRoutes } from '../src/routes.ts';
 import { toPageSeo } from '../src/seo/pageSeo.ts';
 import { serializePageHead } from '../src/seo/serializePageHead.ts';
+import { applyPrerender, htmlContainsVisibleSubstring } from './lib/prerenderHtml.ts';
 import { defaultOgImage } from '../src/seo/types.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -68,18 +69,6 @@ function rewriteSrcAssetUrls(html: string, manifest: ViteManifest): string {
   });
 }
 
-function applyPrerender(template: string, appHtml: string, headHtml: string): string {
-  let html = template;
-  html = html.replace(/<html\b[^>]*>/i, '<html lang="es">');
-  html = html.replace(/<title>[\s\S]*?<\/title>/i, '');
-  html = html.replace(/<\/head>/i, `    ${headHtml}\n  </head>`);
-  if (!html.includes('id="root"')) {
-    throw new Error('prerender: dist/index.html missing #root');
-  }
-  html = html.replace(/<div id="root">[\s\S]*?<\/div>/i, `<div id="root">${appHtml}</div>`);
-  return html;
-}
-
 async function writeSitemap(): Promise<void> {
   const locs = getSitemapLocs();
   const body = locs.map((loc) => `  <url>\n    <loc>${loc}</loc>\n  </url>`).join('\n');
@@ -108,7 +97,7 @@ async function writePage(mod: RenderModule, template: string, manifest: ViteMani
   if (!appHtml.includes('<h1')) {
     throw new Error(`prerender: missing H1 for ${urlPath}`);
   }
-  if (expectH1Substring && !appHtml.includes(expectH1Substring)) {
+  if (expectH1Substring && !htmlContainsVisibleSubstring(appHtml, expectH1Substring)) {
     throw new Error(`prerender: H1/content mismatch for ${urlPath} (expected substring: ${expectH1Substring})`);
   }
   if (appHtml.includes('/src/assets/')) {

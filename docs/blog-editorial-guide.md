@@ -8,25 +8,31 @@ Crear `src/content/blog/posts/<slug>.md` (el `slug` del frontmatter debe coincid
 
 | Campo | Reglas |
 | --- | --- |
-| `slug` | `a-z`, `0-9` y guiones; único en el repo |
-| `title` | Título visible en la página |
+| `slug` | `a-z`, `0-9` y guiones; único en el repo (incluye borradores) |
+| `title` | Título visible en la página (se recorta espacios en build) |
 | `summary` | Bajada bajo el H1 |
 | `metaTitle` | ≤ 120 caracteres; `<title>` y `og:title` |
 | `metaDescription` | ≤ 320 caracteres; meta description y `og:description` |
-| `heroImage` | Opcional; ruta pública (`/logo.png`, `/assets/...`) o URL https |
+| `heroImage` | Opcional; ruta bajo `public/blog/` servida como `/blog/…`, o URL `https://` |
 | `heroImageAlt` | **Obligatorio** si hay `heroImage` |
 | `publishedAt` / `updatedAt` | `YYYY-MM-DD`; `updatedAt` ≥ `publishedAt` |
-| `status` | `draft` (solo validación local/CI) o `published` (entra al sitio y al sitemap) |
+| `status` | `draft` (validación en CI, **no** entra al bundle JS ni al sitemap) o `published` |
 
-El cuerpo es Markdown (GFM). En build se convierte a HTML y se **sanitiza** (sin scripts ni HTML arbitrario).
+**Imágenes:** subí archivos a `public/blog/` (p. ej. `public/blog/mi-articulo-hero.webp`) y referenciá `/blog/mi-articulo-hero.webp` en `heroImage`. Las imágenes del cuerpo usan Markdown `![alt](url)` con `https://` o rutas `/…`.
+
+**Frontmatter:** solo YAML entre líneas `---` (sin `---json`, `---js` ni motores custom). Campos desconocidos fallan el build (schema estricto).
+
+**Fechas:** un post `published` no puede tener `publishedAt` posterior a la fecha UTC del build (no hay programación futura en esta versión).
+
+El cuerpo es Markdown (subconjunto GFM documentado en `src/content/blog/markdown.ts`). En build se convierte a HTML y se **sanitiza** (sin scripts ni HTML arbitrario; `#` en el cuerpo se renderiza como `<h2>`).
 
 ## Flujo GitHub (publicar / despublicar)
 
-1. **Rama:** `cursor/<tema>-5ae7` o convención del equipo desde `main`.
-2. **Borrador:** `status: draft` mientras redactás; el post no se prerenderiza ni aparece en `/blog/`.
-3. **PR:** abrir contra `main` con el `.md`, imagen en `public/` si aplica, y revisión editorial.
-4. **Publicar:** en el merge, cambiar a `status: published` (o ya venir publicado en el PR aprobado).
-5. **Despublicar sin `--delete` en Hostinger:** volver a `status: draft` o eliminar el archivo en un PR; el deploy **no borra** carpetas remotas, así que conviene reemplazar el `index.html` del slug con un deploy que ya no lo genere y, si hace falta, añadir redirect manual en `.htaccess` en un PR aparte.
+1. **Rama:** `cursor/<tema>-5ae7` desde `main` (o la convención del equipo).
+2. **Borrador:** `status: draft` mientras redactás; el post no se embebe en el bundle, no se prerenderiza ni aparece en `/blog/`.
+3. **PR:** abrir contra `main` con el `.md`, assets en `public/blog/` si aplica, y revisión editorial.
+4. **Publicar:** `status: published` en el PR aprobado (merge a `main`).
+5. **Despublicar sin `--delete` en Hostinger:** `status: draft` o quitar el `.md` en un PR; el deploy aditivo no borra carpetas remotas. Reemplazá o limpiá `public_html/blog/<slug>/` a mano si hace falta, o añadí redirect en `.htaccess` en un PR aparte.
 
 ## Qué no incluir
 
@@ -41,8 +47,11 @@ El cuerpo es Markdown (GFM). En build se convierte a HTML y se **sanitiza** (sin
 npm run typecheck
 npm run test:blog
 npm run build:validated   # ejecuta generate-blog-bundle.ts antes de Vite
+npm run validate:seo-build
+npm run validate:links
 python3 scripts/editorial_scan.py --dist dist
 npm run test:ssg-smoke
+npx playwright test tests/blog-ssg.spec.ts
 ```
 
 ## Vacío en producción

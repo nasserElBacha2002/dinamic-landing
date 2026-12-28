@@ -8,9 +8,13 @@ import { contentMaxWidth } from '@/theme/theme';
 
 type PageCtaProps = {
   cta: CallToAction;
+  /** When true, shows `cta.primaryLabel` even for `/#contacto` (blog article CTA). */
+  useCtaPrimaryLabel?: boolean;
 };
 
-export function PageCta({ cta }: PageCtaProps) {
+export function PageCta({ cta, useCtaPrimaryLabel = false }: PageCtaProps) {
+  const primaryLabel =
+    !useCtaPrimaryLabel && cta.primaryTo.endsWith('#contacto') ? EVALUATION_CTA_LABEL : cta.primaryLabel;
   const onPrimary = () => {
     trackEvent('service_cta_clicked', { label: cta.primaryLabel, to: cta.primaryTo });
   };
@@ -40,7 +44,7 @@ export function PageCta({ cta }: PageCtaProps) {
           <Group gap="md" mt="sm">
             {cta.primaryTo.includes('#') ? (
               <BrandButton component="a" href={cta.primaryTo} size="md" className="ds-header-cta" onClick={onPrimary}>
-                {cta.primaryTo.endsWith('#contacto') ? EVALUATION_CTA_LABEL : cta.primaryLabel}
+                {primaryLabel}
               </BrandButton>
             ) : (
               <BrandButton
@@ -50,7 +54,7 @@ export function PageCta({ cta }: PageCtaProps) {
                 className="ds-header-cta"
                 onClick={onPrimary}
               >
-                {cta.primaryTo.endsWith('#contacto') ? EVALUATION_CTA_LABEL : cta.primaryLabel}
+                {primaryLabel}
               </BrandButton>
             )}
             {cta.secondaryLabel && cta.secondaryTo ? (

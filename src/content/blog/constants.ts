@@ -2,7 +2,7 @@
 export const BLOG_INDEX_SEO = {
   metaTitle: 'Blog de inventarios y control de stock | Dinamic Systems',
   metaDescription:
-    'Artículos de Dinamic Systems sobre inventarios físicos, control de stock, preparación de depósitos, reconteos y tecnología aplicada al conteo. Sin relleno: solo contenido editorial aprobado.',
+    'Artículos sobre inventarios físicos, control de stock, preparación de depósitos, reconteos y tecnología de conteo con trazabilidad.',
   h1: 'Blog',
   summary:
     'Notas y análisis sobre inventarios físicos, trazabilidad de conteos y buenas prácticas operativas para depósitos y empresas.',

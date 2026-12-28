@@ -23,7 +23,7 @@
     "security:audit": "bash scripts/audit/run-security-audit.sh",
     "security:npm-audit": "npm audit --omit=dev --audit-level=high",
     "test:server": "tsx --test server/contact-api.test.ts",
-    "test:blog": "tsx --test src/content/blog/blog.test.ts"
+    "test:blog": "tsx --test src/content/blog/blog.test.ts scripts/lib/prerenderHtml.test.ts"
   },
   "overrides": {
     "body-parser": "^1.20.9",

@@ -2,7 +2,7 @@ import { ADS_CONVERSIONS } from '@/lib/analytics/conversionConfig';
 import { shouldEmitCommercialMeasurementEvents } from '@/lib/analytics/consentPolicy';
 import { pushGa4Event } from '@/lib/analytics/ga4';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
-import { getRouteByPath } from '@/routes';
+import { resolveAnalyticsPagePath } from '@/content/blog/measurementRoutes';
 
 export function measureContactClick(event: MouseEvent): void {
   try {
@@ -16,7 +16,7 @@ export function measureContactClick(event: MouseEvent): void {
 
     pushGa4Event(phone ? 'phone_click' : 'whatsapp_click', {
       brand: 'systems',
-      page_path: getRouteByPath(window.location.pathname)?.path ?? '/404.html',
+      page_path: resolveAnalyticsPagePath(window.location.pathname),
       cta_location: link.dataset.ctaLocation ?? (link.closest('footer') ? 'footer' : 'form'),
     });
     if (isGtmEnabled()) {

@@ -377,6 +377,28 @@ async function main(): Promise<void> {
       h1ByPage.set(h1, route.id);
     }
   }
+  const blogPostsForUniq = getPublishedBlogPosts();
+  const blogIndexTitle = buildBlogIndexPageSeo(blogPostsForUniq).title.trim().toLowerCase();
+  const priorBlogIndexTitle = titleByPage.get(blogIndexTitle);
+  if (priorBlogIndexTitle) {
+    fail(`duplicate title between blog index and ${priorBlogIndexTitle}: ${buildBlogIndexPageSeo(blogPostsForUniq).title}`);
+  }
+  titleByPage.set(blogIndexTitle, 'blog-index');
+  const blogIndexH1 = BLOG_INDEX_SEO.h1.trim().toLowerCase();
+  const priorBlogH1 = h1ByPage.get(blogIndexH1);
+  if (priorBlogH1) fail(`duplicate H1 between blog index and ${priorBlogH1}: ${BLOG_INDEX_SEO.h1}`);
+  h1ByPage.set(blogIndexH1, 'blog-index');
+  for (const post of blogPostsForUniq) {
+    const postSeo = buildBlogPostPageSeo(post);
+    const postTitle = postSeo.title.trim().toLowerCase();
+    const priorPostTitle = titleByPage.get(postTitle);
+    if (priorPostTitle) fail(`duplicate title between blog post ${post.slug} and ${priorPostTitle}: ${postSeo.title}`);
+    titleByPage.set(postTitle, `blog:${post.slug}`);
+    const postH1 = post.title.trim().toLowerCase();
+    const priorPostH1 = h1ByPage.get(postH1);
+    if (priorPostH1) fail(`duplicate H1 between blog post ${post.slug} and ${priorPostH1}: ${post.title}`);
+    h1ByPage.set(postH1, `blog:${post.slug}`);
+  }
   ok(`unique titles (${titleByPage.size}) and H1s (${h1ByPage.size})`);
 
   const blogPosts = getPublishedBlogPosts();

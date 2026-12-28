@@ -123,15 +123,15 @@ El listado de `/a/` sigue dependiendo del `.htaccess` que ya está dentro de `pu
 
 - **Build:** `npm run build:validated` genera `dist/blog/index.html` y, por cada post con `status: published`, `dist/blog/<slug>/index.html`.
 - **Deploy:** `blog/` está en `deploy/hostinger-rsync-paths.txt`. El rsync es **aditivo** (sin `--delete`): no toca `a/`, `.vite/` ni `.htaccess` de la raíz.
-- **Dry-run:** antes de un live deploy, corré el workflow o el script con dry-run y confirmá que la lista itemizada incluye `blog/` y no muestra `*deleting`:
+- **Dry-run:** antes de un live deploy, corré el workflow o el script en modo simulación (`DRY_RUN=true`) y confirmá que la lista itemizada incluye `blog/` y no muestra `*deleting`:
 
   ```bash
-  bash scripts/deploy/hostinger-rsync.sh --dry-run
+  DRY_RUN=true bash scripts/deploy/hostinger-rsync.sh
   ```
 
   (Requiere variables SSH de CI o entorno local equivalente; sin credenciales, validá que `deploy/hostinger-rsync-paths.txt` contiene `blog/` y que `npm run build:validated` crea `dist/blog/index.html`.)
 
-- **Despublicar un artículo:** en Git, pasar el frontmatter a `draft` o quitar el `.md` y volver a desplegar. El script **no elimina** `public_html/blog/<slug>/` en el servidor; el directorio viejo puede quedar hasta limpieza manual o un redirect en `.htaccess` (fuera del rsync automático). El sitemap dejará de listar el slug en el próximo build.
+- **Despublicar un artículo:** en una rama desde `main` (p. ej. `cursor/<tema>-5ae7`), pasar el frontmatter a `draft` o eliminar el `.md`, mergear y volver a desplegar. El rsync **no usa `--delete`**: `public_html/blog/<slug>/` puede quedar en el servidor hasta limpieza manual en hPanel o un redirect en `.htaccess` en un PR aparte. El sitemap y el bundle dejan de incluir el slug en el próximo `build:validated`.
 - **Editorial:** ver `docs/blog-editorial-guide.md`.
 
 ## Rollback
