@@ -14,6 +14,9 @@ FROM node:22-alpine AS production
 
 WORKDIR /app
 
+# Parchear CVEs del base Alpine (p. ej. busybox) antes del scan Trivy en CI.
+RUN apk update && apk upgrade --no-cache
+
 RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001 -G nodejs
 
 COPY package.json package-lock.json ./
