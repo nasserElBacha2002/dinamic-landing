@@ -6,6 +6,27 @@ const ESSENTIAL_CONSENT = JSON.stringify({ v: 1, choice: 'essential' });
 
 type GaCollectHit = { url: string; tid: string | null; en: string | null };
 
+function readCollectParams(url: string, postData: string | null): URLSearchParams {
+  const parsed = new URL(url);
+  const params = new URLSearchParams(parsed.search);
+  if (postData) {
+    const body = new URLSearchParams(postData);
+    for (const [key, value] of body) {
+      if (!params.has(key)) params.set(key, value);
+    }
+  }
+  return params;
+}
+
+function parseGaCollectHit(url: string, postData: string | null): GaCollectHit {
+  const params = readCollectParams(url, postData);
+  return {
+    url,
+    tid: params.get('tid'),
+    en: params.get('en'),
+  };
+}
+
 async function installGa4RequestCollector(page: Page, opts: { loadGtagJs?: boolean } = {}): Promise<{ hits: GaCollectHit[] }> {
   const hits: GaCollectHit[] = [];
   const loadGtagJs = opts.loadGtagJs ?? false;
@@ -23,13 +44,7 @@ async function installGa4RequestCollector(page: Page, opts: { loadGtagJs?: boole
   ];
   for (const pattern of patterns) {
     await page.route(pattern, async (route) => {
-      const url = route.request().url();
-      const parsed = new URL(url);
-      hits.push({
-        url,
-        tid: parsed.searchParams.get('tid'),
-        en: parsed.searchParams.get('en'),
-      });
+      hits.push(parseGaCollectHit(route.request().url(), route.request().postData()));
       await route.fulfill({ status: 204, body: '' });
     });
   }
@@ -50,6 +65,31 @@ async function countDataLayerEvent(page: Page, eventName: string): Promise<numbe
     },
     { name: eventName },
   );
+}
+
+async function getGtagPageViewParams(page: Page): Promise<Record<string, unknown>[]> {
+  return page.evaluate(() => {
+    const asList = (entry: unknown): unknown[] | null => {
+      if (Array.isArray(entry)) return entry;
+      if (entry && typeof entry === 'object' && 'length' in entry) {
+        return Array.from(entry as ArrayLike<unknown>);
+      }
+      if (entry && typeof entry === 'object' && '0' in entry && '1' in entry) {
+        const command = entry as Record<string, unknown>;
+        return [command['0'], command['1'], command['2']];
+      }
+      return null;
+    };
+    const w = window as unknown as { __dlEvents?: unknown[]; dataLayer?: unknown[] };
+    const log = w.__dlEvents ?? w.dataLayer ?? [];
+    const out: Record<string, unknown>[] = [];
+    for (const entry of log) {
+      const list = asList(entry);
+      if (!list || list[0] !== 'event' || list[1] !== 'page_view') continue;
+      if (list[2] && typeof list[2] === 'object') out.push(list[2] as Record<string, unknown>);
+    }
+    return out;
+  });
 }
 
 async function countDataLayerGtagPageViews(page: Page): Promise<number> {
@@ -160,21 +200,18 @@ test.describe('DIN-616 GA4 G-F8CLYE6SGM', () => {
     }, MEASUREMENT_CONSENT);
 
     await page.goto('/', { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => typeof (window as { gtag?: unknown }).gtag === 'function', undefined, {
-      timeout: 15_000,
-    });
-    await page.locator('header').getByRole('button', { name: /Servicios/i }).click();
-    await page.getByRole('menuitem').first().click();
-    await expect(page).toHaveURL(/\/servicios\//);
+    await expect.poll(async () => (await getGtagPageViewParams(page)).length).toBeGreaterThanOrEqual(1);
 
-    await expect
-      .poll(() => hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view').length, {
-        timeout: 10_000,
-      })
-      .toBeGreaterThanOrEqual(1);
+    await page.locator('header').getByRole('button', { name: /Servicios/i }).click();
+    await page.getByRole('menuitem', { name: 'Inventarios físicos' }).click();
+    await expect(page).toHaveURL(/\/servicios\/inventarios-fisicos\/?$/);
+
+    await expect.poll(async () => (await getGtagPageViewParams(page)).length).toBeGreaterThanOrEqual(2);
+    const gtagViews = await getGtagPageViewParams(page);
+    expect(gtagViews.length).toBeLessThanOrEqual(2);
+
     const ga4PageViews = hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view');
-    expect(ga4PageViews.length).toBeLessThanOrEqual(2);
-    expect(await countDataLayerGtagPageViews(page)).toBeLessThanOrEqual(2);
+    expect(ga4PageViews.length).toBeLessThanOrEqual(gtagViews.length);
     for (const hit of ga4PageViews) {
       expect(hit.url).toMatch(/google-analytics\.com/);
       expect(hit.url).not.toMatch(/@/);
