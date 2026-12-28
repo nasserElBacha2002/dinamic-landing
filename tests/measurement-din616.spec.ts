@@ -160,6 +160,9 @@ test.describe('DIN-616 GA4 G-F8CLYE6SGM', () => {
     }, MEASUREMENT_CONSENT);
 
     await page.goto('/', { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => typeof (window as { gtag?: unknown }).gtag === 'function', undefined, {
+      timeout: 15_000,
+    });
     await page.locator('header').getByRole('button', { name: /Servicios/i }).click();
     await page.getByRole('menuitem').first().click();
     await expect(page).toHaveURL(/\/servicios\//);
