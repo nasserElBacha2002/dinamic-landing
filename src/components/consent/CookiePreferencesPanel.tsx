@@ -1,22 +1,10 @@
 import { Box, Button, Drawer, Group, Modal, Stack, Text } from '@mantine/core';
-import { useSyncExternalStore } from 'react';
 import { useCookieConsent } from '@/components/consent/CookieConsentContext';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
 import classes from './CookiePreferencesPanel.module.css';
 
-function subscribeNarrowViewport(onStoreChange: () => void) {
-  if (typeof window === 'undefined') return () => undefined;
-  const mq = window.matchMedia('(max-width: 47.99em)');
-  mq.addEventListener('change', onStoreChange);
-  return () => mq.removeEventListener('change', onStoreChange);
-}
-
-function getNarrowViewport() {
+function isNarrowViewport(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 47.99em)').matches;
-}
-
-function getServerNarrowViewport() {
-  return false;
 }
 
 function CookiePreferencesBody({
@@ -91,8 +79,9 @@ function CookiePreferencesBody({
 
 export function CookiePreferencesPanel() {
   const { choice, setChoice, preferencesOpen, closePreferences } = useCookieConsent();
-  const narrowViewport = useSyncExternalStore(subscribeNarrowViewport, getNarrowViewport, getServerNarrowViewport);
   if (!isGtmEnabled()) return null;
+
+  const narrowViewport = isNarrowViewport();
 
   const current =
     choice === 'measurement'

@@ -21,21 +21,7 @@ for (const [width, height, label] of VIEWPORTS) {
     const accept = dialog.getByRole('button', { name: 'Aceptar cookies de medición' });
 
     for (const button of [essential, accept]) {
-      await expect(button).toBeVisible();
-      const visible = await button.evaluate((el) => {
-        const rect = el.getBoundingClientRect();
-        const vh = window.innerHeight;
-        const vw = window.innerWidth;
-        return (
-          rect.top >= 0 &&
-          rect.left >= 0 &&
-          rect.bottom <= vh &&
-          rect.right <= vw &&
-          rect.width > 0 &&
-          rect.height > 0
-        );
-      });
-      expect(visible, `botón "${await button.innerText()}" fuera de viewport en ${label}`).toBe(true);
+      await expect(button).toBeInViewport({ ratio: 1 });
     }
   });
 }
