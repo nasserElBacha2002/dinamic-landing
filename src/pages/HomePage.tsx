@@ -1,42 +1,22 @@
-import { lazy, Suspense, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { HeroSection } from '@/components/sections/HeroSection';
 import { BeforeEvaluation } from '@/components/sections/BeforeEvaluation';
 import { ContactSection } from '@/components/sections/ContactSection';
-import { HomeBelowFold as HomeBelowFoldSync } from '@/components/sections/homeBelowFold';
 import { getRouteById } from '@/routes';
 import { SeoHead } from '@/seo/SeoHead';
 import { toPageSeo } from '@/seo/pageSeo';
+import { getLoadedHomeBelowFold, preloadHomeBelowFold } from '@/pages/homeBelowFoldPreload';
 
-const loadHomeBelowFold = () =>
-  import('@/components/sections/homeBelowFold').then((m) => ({ default: m.HomeBelowFold }));
+export { preloadHomeBelowFold } from '@/pages/homeBelowFoldPreload';
 
-const HomeBelowFoldLazy = lazy(loadHomeBelowFold);
+const LazyBelowFold = lazy(() => preloadHomeBelowFold().then((m) => ({ default: m.HomeBelowFold })));
 
-/** Precarga el chunk lazy antes de hidratar la home (SPA sin HTML estático). */
-export function preloadHomeBelowFold(): Promise<void> {
-  return loadHomeBelowFold().then(() => undefined);
-}
-
-function homeHasPrerenderedBelowFold(): boolean {
-  return typeof document !== 'undefined' && Boolean(document.getElementById('servicios'));
-}
-
-function subscribeHomePrerender(): () => void {
-  return () => undefined;
-}
-
-function HomeBelowFoldSlot() {
-  const prerendered = useSyncExternalStore(
-    subscribeHomePrerender,
-    homeHasPrerenderedBelowFold,
-    () => true,
-  );
-  if (prerendered) {
-    return <HomeBelowFoldSync />;
-  }
+function HomeBelowFoldBoundary() {
+  const [Preloaded] = useState(() => getLoadedHomeBelowFold());
+  if (Preloaded) return <Preloaded />;
   return (
     <Suspense fallback={null}>
-      <HomeBelowFoldLazy />
+      <LazyBelowFold />
     </Suspense>
   );
 }
@@ -50,7 +30,7 @@ export function HomePage() {
     <>
       <SeoHead seo={homePageSeo} />
       <HeroSection />
-      <HomeBelowFoldSlot />
+      <HomeBelowFoldBoundary />
       <ContactSection homeContactActions beforeForm={<BeforeEvaluation />} />
     </>
   );

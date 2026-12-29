@@ -70,6 +70,20 @@ test.describe('DIN-692 medición diferida', () => {
     expect(loadFired).toBe(false);
   });
 
+  test('clic tel: del hero antes de load dispara gtm.js una vez', async ({ page }) => {
+    let gtmJsLoads = 0;
+    await page.route('https://www.googletagmanager.com/**', (route) => {
+      if (route.request().url().includes('/gtm.js')) gtmJsLoads += 1;
+      route.abort();
+    });
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.locator('a[href^="tel:"]').first().click({ noWaitAfter: true });
+    await expect.poll(() => gtmJsLoads).toBe(1);
+    await page.waitForLoadState('load');
+    expect(gtmJsLoads).toBe(1);
+  });
+
   test('carga única: interacción + load no duplican scripts', async ({ page }) => {
     let gtmJsLoads = 0;
     await page.route('https://www.googletagmanager.com/gtm.js*', (route) => {

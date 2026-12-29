@@ -200,11 +200,7 @@ export function ContactSection({
         {beforeForm}
         <Grid gutter={{ base: 'xl', lg: '3rem' }}>
           <Grid.Col span={{ base: 12, lg: 5 }}>
-            <MotionFadeIn
-              direction="left"
-              duration={motionDuration.section}
-              visibleOnFirstPaint={Boolean(homeContactActions)}
-            >
+            <MotionFadeIn direction="left" duration={motionDuration.section}>
               <Text tt="uppercase" size="xs" fw={800} c="brand.5" mb="md" style={{ letterSpacing: '0.28em' }}>
                 Evaluación de inventario
               </Text>
@@ -310,12 +306,7 @@ export function ContactSection({
           </Grid.Col>
 
           <Grid.Col span={{ base: 12, lg: 7 }}>
-            <MotionFadeIn
-              direction="right"
-              duration={motionDuration.section}
-              delay={0.06}
-              visibleOnFirstPaint={Boolean(homeContactActions)}
-            >
+            <MotionFadeIn direction="right" duration={motionDuration.section} delay={0.06}>
               <Paper
                 component="form"
                 noValidate

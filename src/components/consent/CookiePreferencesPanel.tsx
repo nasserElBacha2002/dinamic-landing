@@ -3,10 +3,6 @@ import { useCookieConsent } from '@/components/consent/CookieConsentContext';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
 import classes from './CookiePreferencesPanel.module.css';
 
-function isNarrowViewport(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(max-width: 47.99em)').matches;
-}
-
 function CookiePreferencesBody({
   current,
   onEssential,
@@ -81,8 +77,6 @@ export function CookiePreferencesPanel() {
   const { choice, setChoice, preferencesOpen, closePreferences } = useCookieConsent();
   if (!isGtmEnabled()) return null;
 
-  const narrowViewport = isNarrowViewport();
-
   const current =
     choice === 'measurement'
       ? 'Medición y publicidad habilitadas'
@@ -95,8 +89,7 @@ export function CookiePreferencesPanel() {
       opened={preferencesOpen}
       onClose={closePreferences}
       title="Configuración de cookies"
-      centered={!narrowViewport}
-      fullScreen={narrowViewport}
+      centered
       size="md"
       zIndex={1200}
       classNames={{ content: classes.modalContent, body: classes.modalBody }}

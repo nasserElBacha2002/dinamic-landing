@@ -3,14 +3,17 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { AppProviders } from '@/AppProviders';
 import App from '@/App';
-import { preloadHomeBelowFold } from '@/pages/HomePage';
+import { readCookieConsentChoice } from '@/lib/analytics/consent';
+import { pushSpaPageView, resolveMeasurementPageTitle } from '@/lib/analytics/spaPageView';
+import { preloadHomeBelowFold } from '@/pages/homeBelowFoldPreload';
 import '@mantine/core/styles.css';
 import './styles/globals.css';
 
-const rootEl = document.getElementById('root');
-if (!rootEl) {
+const rootElement = document.getElementById('root');
+if (!rootElement) {
   throw new Error('Root element #root not found');
 }
+const rootEl: HTMLElement = rootElement;
 
 const tree = (
   <StrictMode>
@@ -22,16 +25,32 @@ const tree = (
   </StrictMode>
 );
 
+function emitInitialSpaPageView(): void {
+  const pathname = window.location.pathname || '/';
+  const choice = readCookieConsentChoice();
+  pushSpaPageView(
+    pathname,
+    window.location.search || '',
+    resolveMeasurementPageTitle(pathname),
+    choice === 'measurement',
+  );
+}
+
+emitInitialSpaPageView();
+
 async function mountApp(): Promise<void> {
   const path = window.location.pathname.replace(/\/$/, '') || '/';
-  const prerenderedHome = path === '/' && rootEl!.querySelector('#servicios');
-  if (path === '/' && !prerenderedHome) {
-    await preloadHomeBelowFold();
+  if (path === '/') {
+    try {
+      await preloadHomeBelowFold();
+    } catch (error) {
+      console.error('[dinamic] preloadHomeBelowFold failed; continuing hydration', error);
+    }
   }
-  if (rootEl!.hasChildNodes()) {
-    hydrateRoot(rootEl!, tree);
+  if (rootEl.hasChildNodes()) {
+    hydrateRoot(rootEl, tree);
   } else {
-    createRoot(rootEl!).render(tree);
+    createRoot(rootEl).render(tree);
   }
 }
 

@@ -9,11 +9,13 @@ const VIEWPORTS: [number, number, string][] = [
 for (const [width, height, label] of VIEWPORTS) {
   test(`DIN-692: panel de cookies muestra acciones sin recorte en ${label}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.route('https://www.googletagmanager.com/**', (route) => route.abort());
-    await page.goto('/');
+    await page.route('https://www.googletagmanager.com/gtm.js*', (route) => route.abort());
+    await page.goto('/', { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-    await page.getByRole('button', { name: 'Configuración de cookies' }).click();
+    const openPanel = page.locator('footer').getByRole('button', { name: 'Configuración de cookies' });
+    await expect(openPanel).toBeVisible();
+    await openPanel.click();
     const dialog = page.getByRole('dialog', { name: 'Configuración de cookies' });
     await expect(dialog).toBeVisible();
 

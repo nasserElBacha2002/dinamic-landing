@@ -81,9 +81,28 @@ function homeBelowFoldManifestKey(manifest: ViteManifest): string | undefined {
   return Object.keys(manifest).find((key) => key.replace(/\\/g, '/').endsWith('homeBelowFold.tsx'));
 }
 
-function appendStylesheetLinks(headHtml: string, hrefs: string[]): string {
+function collectStylesheetHrefs(html: string): Set<string> {
+  const hrefs = new Set<string>();
+  const patterns = [
+    /<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+)["']/gi,
+    /<link[^>]+href=["']([^"']+)["'][^>]+rel=["']stylesheet["']/gi,
+  ];
+  for (const pattern of patterns) {
+    let match = pattern.exec(html);
+    while (match) {
+      hrefs.add(match[1]);
+      match = pattern.exec(html);
+    }
+  }
+  return hrefs;
+}
+
+function appendStylesheetLinks(template: string, headHtml: string, hrefs: string[]): string {
   if (hrefs.length === 0) return headHtml;
-  const links = hrefs.map((href) => `<link rel="stylesheet" crossorigin href="${href}">`).join('\n');
+  const existing = collectStylesheetHrefs(`${template}\n${headHtml}`);
+  const unique = hrefs.filter((href) => !existing.has(href));
+  if (unique.length === 0) return headHtml;
+  const links = unique.map((href) => `<link rel="stylesheet" crossorigin href="${href}">`).join('\n');
   return `${headHtml}\n${links}`;
 }
 
@@ -145,7 +164,7 @@ async function writePage(mod: RenderModule, template: string, manifest: ViteMani
   if (urlPath === '/') {
     const belowFoldKey = homeBelowFoldManifestKey(manifest);
     if (belowFoldKey) {
-      pageHead = appendStylesheetLinks(pageHead, collectManifestStyles(manifest, belowFoldKey));
+      pageHead = appendStylesheetLinks(template, pageHead, collectManifestStyles(manifest, belowFoldKey));
     }
   }
   const page = applyPrerender(template, appHtml, pageHead);

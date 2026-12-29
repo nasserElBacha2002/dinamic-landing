@@ -45,11 +45,22 @@ export function buildDeferredMeasurementLoadSnippet(
     ${ga4Inject}
     var j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);
   }
+  function earlyInteractionTarget(n){
+    if(!n||!n.closest)return false;
+    return Boolean(
+      n.closest('.ds-cookie-consent')
+      ||n.closest('[data-ds-cookie-panel]')
+      ||n.closest('footer')
+      ||n.closest('#contacto')
+      ||n.closest('a[href=\"#contacto\"]')
+      ||n.closest('a[href^=\"tel:\"]')
+      ||n.closest('a[href^=\"https://wa.me/\"]')
+      ||n.closest('a[href^=\"https://api.whatsapp.com/\"]')
+    );
+  }
   function armEarly(){
     d.addEventListener('click',function(e){
-      var n=e.target;
-      if(!n||!n.closest)return;
-      if(n.closest('.ds-cookie-consent')||n.closest('#contacto')||n.closest('a[href=\"#contacto\"]')){loadTags();}
+      if(earlyInteractionTarget(e.target)){loadTags();}
     },true);
   }
   armEarly();
