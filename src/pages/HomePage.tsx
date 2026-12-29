@@ -1,7 +1,8 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useSyncExternalStore } from 'react';
 import { HeroSection } from '@/components/sections/HeroSection';
 import { BeforeEvaluation } from '@/components/sections/BeforeEvaluation';
 import { ContactSection } from '@/components/sections/ContactSection';
+import { HomeBelowFold as HomeBelowFoldSync } from '@/components/sections/homeBelowFold';
 import { getRouteById } from '@/routes';
 import { SeoHead } from '@/seo/SeoHead';
 import { toPageSeo } from '@/seo/pageSeo';
@@ -9,11 +10,35 @@ import { toPageSeo } from '@/seo/pageSeo';
 const loadHomeBelowFold = () =>
   import('@/components/sections/homeBelowFold').then((m) => ({ default: m.HomeBelowFold }));
 
-const HomeBelowFold = lazy(loadHomeBelowFold);
+const HomeBelowFoldLazy = lazy(loadHomeBelowFold);
 
-/** Precarga el chunk lazy antes de hidratar la home (evita CLS en #contacto). */
+/** Precarga el chunk lazy antes de hidratar la home (SPA sin HTML estático). */
 export function preloadHomeBelowFold(): Promise<void> {
   return loadHomeBelowFold().then(() => undefined);
+}
+
+function homeHasPrerenderedBelowFold(): boolean {
+  return typeof document !== 'undefined' && Boolean(document.getElementById('servicios'));
+}
+
+function subscribeHomePrerender(): () => void {
+  return () => undefined;
+}
+
+function HomeBelowFoldSlot() {
+  const prerendered = useSyncExternalStore(
+    subscribeHomePrerender,
+    homeHasPrerenderedBelowFold,
+    () => true,
+  );
+  if (prerendered) {
+    return <HomeBelowFoldSync />;
+  }
+  return (
+    <Suspense fallback={null}>
+      <HomeBelowFoldLazy />
+    </Suspense>
+  );
 }
 
 const homeRoute = getRouteById('home');
@@ -25,9 +50,7 @@ export function HomePage() {
     <>
       <SeoHead seo={homePageSeo} />
       <HeroSection />
-      <Suspense fallback={null}>
-        <HomeBelowFold />
-      </Suspense>
+      <HomeBelowFoldSlot />
       <ContactSection homeContactActions beforeForm={<BeforeEvaluation />} />
     </>
   );

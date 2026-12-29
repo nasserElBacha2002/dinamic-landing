@@ -9,17 +9,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(({ mode }) => ({
   plugins: [
-    {
-      name: 'ds-ssr-home-page',
-      enforce: 'pre',
-      resolveId(source, _importer, options) {
-        if (!options?.ssr) return null;
-        if (source === '@/pages/HomePage' || source.endsWith('/pages/HomePage')) {
-          return path.resolve(__dirname, 'src/pages/HomePage.ssr.tsx');
-        }
-        return null;
-      },
-    },
     react(),
     {
       name: 'ds-inline-font-faces',

@@ -24,7 +24,8 @@ const tree = (
 
 async function mountApp(): Promise<void> {
   const path = window.location.pathname.replace(/\/$/, '') || '/';
-  if (path === '/') {
+  const prerenderedHome = path === '/' && rootEl!.querySelector('#servicios');
+  if (path === '/' && !prerenderedHome) {
     await preloadHomeBelowFold();
   }
   if (rootEl!.hasChildNodes()) {
