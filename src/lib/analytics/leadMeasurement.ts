@@ -1,6 +1,7 @@
 import { shouldEmitCommercialMeasurementEvents } from '@/lib/analytics/consentPolicy';
 import { ADS_CONVERSIONS } from '@/lib/analytics/conversionConfig';
 import { getRouteByPath } from '@/routes';
+import { pushGa4Event } from '@/lib/analytics/ga4';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
 
 /**
@@ -98,8 +99,9 @@ export function emitGenerateLeadForConfirmedSubmission(payload: ConfirmedLeadPay
       parameters.localidad = locality;
     }
     persistDedupeId(payload.submissionId);
-    // GTM routes the form conversion from this event. A parallel gtag command would retrigger it.
+    // GTM activa Ads por nombre incluso en comandos con send_to. Solo el objeto entra en dataLayer.
     pushDataLayer({ event: 'generate_lead', ...parameters });
+    pushGa4Event('generate_lead', {});
     return true;
   } catch {
     return false;

@@ -1,3 +1,4 @@
+import type {} from '../src/lib/analytics/consent';
 import { expect, test, type Page } from '@playwright/test';
 
 const GA4_MEASUREMENT_ID = 'G-F8CLYE6SGM';
@@ -99,8 +100,7 @@ async function getGtagPageViewParams(page: Page): Promise<Record<string, unknown
       }
       return null;
     };
-    const w = window as unknown as { __dlEvents?: unknown[]; dataLayer?: unknown[] };
-    const log = w.__dlEvents ?? w.dataLayer ?? [];
+    const log = window.ga4DataLayer ?? [];
     const out: Record<string, unknown>[] = [];
     for (const entry of log) {
       const list = asList(entry);

@@ -1,8 +1,8 @@
 /**
  * Único bloque de Consent Mode v2 + GTM (inyección en el HTML de build).
- * El default va denied antes de gtm.js. No agregar otro default.
+ * El único default habilita analítica y deniega publicidad antes de GA4 y GTM.
  * Incluye ads_data_redaction y url_passthrough. El update lo hace la app
- * (applyCookieConsentChoice) y, si ya había aceptación, el script de restore.
+ * (applyCookieConsentChoice) y, si ya había una elección, el script de restore.
  */
 
 import { buildGa4HeadSnippet, resolveGa4MeasurementId } from './ga4Snippets';
@@ -32,18 +32,24 @@ export function buildGtmConsentDefaultSnippet(): string {
   return `<script id="ds-gtm-consent-default">
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
-  gtag('consent', 'default', {
+  window.ga4DataLayer = window.ga4DataLayer || [];
+  function ga4Gtag(){ga4DataLayer.push(arguments);}
+  function dsConsent(command, key, value) {
+    gtag(command, key, value);
+    ga4Gtag(command, key, typeof value === 'object' ? Object.assign({}, value) : value);
+  }
+  dsConsent('consent', 'default', {
     ad_storage: 'denied',
     ad_user_data: 'denied',
     ad_personalization: 'denied',
-    analytics_storage: 'denied',
+    analytics_storage: 'granted',
     functionality_storage: 'denied',
     personalization_storage: 'denied',
     security_storage: 'granted',
     wait_for_update: 500
   });
-  gtag('set', 'ads_data_redaction', true);
-  gtag('set', 'url_passthrough', true);
+  dsConsent('set', 'ads_data_redaction', true);
+  dsConsent('set', 'url_passthrough', true);
 </script>`;
 }
 
@@ -57,16 +63,18 @@ export function buildGtmConsentRestoreSnippet(): string {
       var raw = localStorage.getItem(${JSON.stringify(key)});
       if (!raw) return;
       var data = JSON.parse(raw);
-      if (!data || data.v !== ${version} || data.choice !== 'measurement') return;
-      gtag('consent', 'update', {
-        ad_storage: 'granted',
-        ad_user_data: 'granted',
-        ad_personalization: 'granted',
-        analytics_storage: 'granted',
-        functionality_storage: 'granted',
-        personalization_storage: 'granted'
+      if (!data || data.v !== ${version} || (data.choice !== 'measurement' && data.choice !== 'essential')) return;
+      var accepted = data.choice === 'measurement';
+      var state = accepted ? 'granted' : 'denied';
+      dsConsent('consent', 'update', {
+        ad_storage: state,
+        ad_user_data: state,
+        ad_personalization: state,
+        analytics_storage: state,
+        functionality_storage: state,
+        personalization_storage: state
       });
-      gtag('set', 'ads_data_redaction', false);
+      dsConsent('set', 'ads_data_redaction', !accepted);
     } catch (e) { /* noop */ }
   })();
 </script>`;

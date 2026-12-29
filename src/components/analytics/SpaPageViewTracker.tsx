@@ -17,8 +17,7 @@ export function SpaPageViewTracker() {
 
   useEffect(() => {
     captureAttribution(pathname, search);
-    if (choice !== 'measurement') return;
-    pushSpaPageView(pathname, search, resolveMeasurementPageTitle(pathname));
+    pushSpaPageView(pathname, search, resolveMeasurementPageTitle(pathname), choice === 'measurement');
   }, [pathname, search, choice]);
 
   return null;

@@ -1,15 +1,15 @@
-import { Box, Button, Group, Paper, Text } from '@mantine/core';
+import { Anchor, Box, Button, Group, Paper, Text } from '@mantine/core';
 import { useEffect, useState } from 'react';
 import { useCookieConsent } from '@/components/consent/CookieConsentContext';
 import classes from './CookieConsentBanner.module.css';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
 
 /**
- * Banner de medición. Sin aceptación no se guardan cookies de medición.
- * En advanced, Google puede recibir señales sin cookies; el texto lo dice.
+ * Banner de medición.
+ * El panel de privacidad detalla las señales sin cookies y las opciones de medición.
  */
 export function CookieConsentBanner() {
-  const { choice, setChoice } = useCookieConsent();
+  const { choice, setChoice, openPreferences } = useCookieConsent();
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -41,20 +41,19 @@ export function CookieConsentBanner() {
         withBorder
         style={{ pointerEvents: 'auto' }}
       >
-        <Text className={classes.copy} mb="xs" tabIndex={0}>
-          Usamos Google Tag Manager, Google Analytics y Google Ads (Google LLC, Estados Unidos) para medir visitas y
-          solicitudes de contacto. Sin aceptación no guardamos cookies de medición; Google puede recibir señales sin
-          cookies (pings sin identificadores persistentes) para medición agregada. Si aceptás, se usan cookies _ga y
-          _gcl_*. El evento de contacto no envía datos personales. Las cookies estrictamente necesarias para la
-          seguridad del sitio pueden usarse sin consentimiento adicional. Podés cambiar o revocar tu decisión en
-          cualquier momento desde «Configuración de cookies».
+        <Text className={classes.copy} mb="xs">
+          Google Analytics usa cookies analíticas por defecto. La publicidad solo se habilita si aceptás.
+          Podés rechazar las cookies o cambiar tu decisión en{' '}
+          <Anchor component="button" type="button" inherit underline="always" onClick={openPreferences}>
+            Privacidad
+          </Anchor>.
         </Text>
         <Group justify="flex-end" gap="xs" wrap="wrap">
-          <Button variant="default" size="compact-sm" onClick={() => setChoice('essential')}>
+          <Button variant="default" size="compact-sm" mih={32} onClick={() => setChoice('essential')}>
             Solo necesarias
           </Button>
-          <Button size="compact-sm" onClick={() => setChoice('measurement')}>
-            Aceptar cookies de medición
+          <Button aria-label="Aceptar cookies de medición" size="compact-sm" mih={32} onClick={() => setChoice('measurement')}>
+            Aceptar
           </Button>
         </Group>
       </Paper>

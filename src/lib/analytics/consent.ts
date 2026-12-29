@@ -16,6 +16,8 @@ declare global {
   interface Window {
     gtag?: (...args: unknown[]) => void;
     dataLayer?: unknown[];
+    ga4Gtag?: (...args: unknown[]) => void;
+    ga4DataLayer?: unknown[];
     /** Último update Consent Mode v2 aplicado por la app (diagnóstico; no incluye PII). */
     __dsConsentV2?: Record<string, string>;
   }
@@ -35,12 +37,16 @@ function publishConsentV2Snapshot(choice: CookieConsentChoice): void {
 
 function gtagConsent(args: unknown[]): void {
   if (typeof window === 'undefined') return;
-  window.dataLayer = window.dataLayer || [];
-  if (typeof window.gtag === 'function') {
-    window.gtag(...args);
-    return;
+  for (const [tag, layer] of [['gtag', 'dataLayer'], ['ga4Gtag', 'ga4DataLayer']] as const) {
+    try {
+      const [command, key, value] = args;
+      const payload = value && typeof value === 'object' ? { ...value } : value;
+      if (window[tag]) window[tag](command, key, payload);
+      else (window[layer] ??= []).push([command, key, payload]);
+    } catch {
+      // Una cola bloqueada no debe impedir que se actualice la otra.
+    }
   }
-  window.dataLayer.push(args);
 }
 
 export function readCookieConsentChoice(): CookieConsentChoice | null {
