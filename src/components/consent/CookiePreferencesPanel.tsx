@@ -35,7 +35,7 @@ export function CookiePreferencesPanel() {
             visitas al sitio y las solicitudes de contacto.
           </Text>
           <Text size="sm" fw={700}>
-            Sin aceptación
+            Analítica por defecto y publicidad solo si aceptás
           </Text>
           <Text size="sm">
             Google Analytics usa cookies analíticas por defecto. La publicidad solo se habilita si aceptás.

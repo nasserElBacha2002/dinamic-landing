@@ -21,9 +21,11 @@
 | `VITE_ANALYTICS_PROVIDER` | `plausible` \| `none` / omitido |
 | `VITE_PLAUSIBLE_DOMAIN` | Dominio Plausible (obligatorio si provider=plausible) |
 
-**GTM de Systems:** el build de producción carga `GTM-N7NS8Z47` con Consent Mode v2 (`analytics_storage: granted` y los tres `ad_*` en `denied` por defecto). La política `VITE_MEASUREMENT_CONSENT_POLICY=advanced` está aprobada por Nasser el 2/12/2026. **GA4** (`G-F8CLYE6SGM`) se carga en el mismo `<head>` (después de consent default/restore, antes de `gtm.js`) con `gtag/js` async y `gtag('config', …, { send_page_view: false })`. Los `page_view` a GA4 salen del mismo flujo que `spa_page_view` en `spaPageView.ts` (una deduplicación por ruta; no se usa medición mejorada por historial). `VITE_ANALYTICS_PROVIDER=gtag` (Plausible alternativo) sigue desacoplado.
+**GTM de Systems:** el build de producción carga `GTM-N7NS8Z47` con Consent Mode v2 (`analytics_storage: granted` y los tres `ad_*` en `denied` por defecto). La política `VITE_MEASUREMENT_CONSENT_POLICY=advanced` está aprobada por Nasser el 2/12/2026. **GA4** (`G-F8CLYE6SGM`) se carga en el mismo `<head>` (después de consent default/restore, antes de `gtm.js`) con `gtag/js?id=G-F8CLYE6SGM&l=ga4DataLayer` async y `ga4Gtag('config', …, { send_page_view: false })`. Los `page_view` a GA4 salen del mismo flujo que `spa_page_view` en `spaPageView.ts` (una deduplicación por ruta; no se usa medición mejorada por historial). `VITE_ANALYTICS_PROVIDER=gtag` (Plausible alternativo) sigue desacoplado.
 
-**DebugView (solo diagnóstico, no dejar en producción):** en consola del navegador, con cookies de medición aceptadas: `gtag('config', 'G-F8CLYE6SGM', { debug_mode: true });` y abrir **Admin → DebugView** en la propiedad GA4. Quitar con `debug_mode: false` o recargar sin ese override.
+**Colas separadas.** Tanto el default como la restauración y los cambios de Consent Mode llegan a ambas colas. GTM usa `window.dataLayer` y recibe un único objeto `generate_lead` por confirmación. Su trigger de Ads también reconoce comandos del mismo nombre aunque tengan `send_to`. Por eso los eventos de GA4 se envían por `window.ga4Gtag` a `window.ga4DataLayer`. Solo esta cola emite `page_view`, tras aceptar. El objeto `spa_page_view` sigue en GTM, que no tiene etiqueta GA4. Las conversiones directas de teléfono y WhatsApp siguen en `window.gtag`.
+
+**DebugView (solo diagnóstico, no dejar en producción):** en consola del navegador, con cookies de medición aceptadas: `ga4Gtag('config', 'G-F8CLYE6SGM', { debug_mode: true });` y abrir **Admin → DebugView** en la propiedad GA4. Quitar con `debug_mode: false` o recargar sin ese override.
 
 Eventos (sin PII ni texto libre del formulario):
 

@@ -32,7 +32,13 @@ export function buildGtmConsentDefaultSnippet(): string {
   return `<script id="ds-gtm-consent-default">
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
-  gtag('consent', 'default', {
+  window.ga4DataLayer = window.ga4DataLayer || [];
+  function ga4Gtag(){ga4DataLayer.push(arguments);}
+  function dsConsent(command, key, value) {
+    gtag(command, key, value);
+    ga4Gtag(command, key, typeof value === 'object' ? Object.assign({}, value) : value);
+  }
+  dsConsent('consent', 'default', {
     ad_storage: 'denied',
     ad_user_data: 'denied',
     ad_personalization: 'denied',
@@ -42,8 +48,8 @@ export function buildGtmConsentDefaultSnippet(): string {
     security_storage: 'granted',
     wait_for_update: 500
   });
-  gtag('set', 'ads_data_redaction', true);
-  gtag('set', 'url_passthrough', true);
+  dsConsent('set', 'ads_data_redaction', true);
+  dsConsent('set', 'url_passthrough', true);
 </script>`;
 }
 
@@ -60,7 +66,7 @@ export function buildGtmConsentRestoreSnippet(): string {
       if (!data || data.v !== ${version} || (data.choice !== 'measurement' && data.choice !== 'essential')) return;
       var accepted = data.choice === 'measurement';
       var state = accepted ? 'granted' : 'denied';
-      gtag('consent', 'update', {
+      dsConsent('consent', 'update', {
         ad_storage: state,
         ad_user_data: state,
         ad_personalization: state,
@@ -68,7 +74,7 @@ export function buildGtmConsentRestoreSnippet(): string {
         functionality_storage: state,
         personalization_storage: state
       });
-      gtag('set', 'ads_data_redaction', !accepted);
+      dsConsent('set', 'ads_data_redaction', !accepted);
     } catch (e) { /* noop */ }
   })();
 </script>`;

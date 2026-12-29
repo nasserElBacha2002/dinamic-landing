@@ -11,9 +11,9 @@ export function isGa4Enabled(): boolean {
 
 export function pushGa4Event(event: string, parameters: Record<string, unknown>): boolean {
   const measurementId = getGa4MeasurementId();
-  if (!measurementId || !shouldEmitCommercialMeasurementEvents() || typeof window === 'undefined' || typeof window.gtag !== 'function') return false;
+  if (!measurementId || !shouldEmitCommercialMeasurementEvents() || typeof window === 'undefined' || typeof window.ga4Gtag !== 'function') return false;
   try {
-    window.gtag('event', event, { ...parameters, send_to: measurementId });
+    window.ga4Gtag('event', event, { ...parameters, send_to: measurementId });
     return true;
   } catch {
     return false;
@@ -23,7 +23,7 @@ export function pushGa4Event(event: string, parameters: Record<string, unknown>)
 /** Envía `page_view` estándar a GA4 (sin PII; paths ya sanitizados). */
 export function pushGa4PageView(pagePath: string, pageTitle: string, pageLocation: string): void {
   if (!isGa4Enabled() || !shouldEmitCommercialMeasurementEvents()) return;
-  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
+  if (typeof window === 'undefined' || typeof window.ga4Gtag !== 'function') return;
   try {
     // gtag incluye `dt` desde `document.title` en los hits collect; alinear antes del evento SPA.
     if (document.title !== pageTitle) {

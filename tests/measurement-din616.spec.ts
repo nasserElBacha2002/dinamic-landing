@@ -1,3 +1,4 @@
+import type {} from '../src/lib/analytics/consent';
 import { expect, test, type Page } from '@playwright/test';
 
 const GA4_MEASUREMENT_ID = 'G-F8CLYE6SGM';
@@ -99,8 +100,7 @@ async function getGtagPageViewParams(page: Page): Promise<Record<string, unknown
       }
       return null;
     };
-    const w = window as unknown as { __dlEvents?: unknown[]; dataLayer?: unknown[] };
-    const log = w.__dlEvents ?? w.dataLayer ?? [];
+    const log = window.ga4DataLayer ?? [];
     const out: Record<string, unknown>[] = [];
     for (const entry of log) {
       const list = asList(entry);
@@ -120,8 +120,7 @@ async function countDataLayerGtagPageViews(page: Page): Promise<number> {
       }
       return null;
     };
-    const w = window as unknown as { __dlEvents?: unknown[]; dataLayer?: unknown[] };
-    const log = w.__dlEvents ?? w.dataLayer ?? [];
+    const log = window.ga4DataLayer ?? [];
     return log.filter((entry) => {
       const list = asList(entry);
       return list && list[0] === 'event' && list[1] === 'page_view';
@@ -173,8 +172,14 @@ test.describe('DIN-616 GA4 G-F8CLYE6SGM', () => {
     const ga4Index = html.indexOf('id="ds-ga4-config"');
     const gtmIndex = html.indexOf('id="ds-gtm-head"');
     expect(html).toContain(GA4_MEASUREMENT_ID);
-    expect(html).toContain(`gtag/js?id=${GA4_MEASUREMENT_ID}`);
-    expect(html).toContain("send_page_view: false");
+    expect(html).toContain(`gtag/js?id=${GA4_MEASUREMENT_ID}&l=ga4DataLayer`);
+    const disableView = html.indexOf("ga4Gtag('set', 'send_page_view', false)");
+    const start = html.indexOf("ga4Gtag('js', new Date())");
+    const config = html.indexOf("ga4Gtag('config', 'G-F8CLYE6SGM', { send_page_view: false })");
+    expect(ga4Index).toBeLessThan(disableView);
+    expect(disableView).toBeLessThan(start);
+    expect(start).toBeLessThan(config);
+    expect(config).toBeLessThan(gtmIndex);
     expect(defaultIndex).toBeLessThan(restoreIndex);
     expect(restoreIndex).toBeLessThan(ga4Index);
     expect(ga4Index).toBeLessThan(gtmIndex);

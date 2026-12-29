@@ -1,7 +1,7 @@
 /**
  * Snippet GA4 directo (G-F8CLYE6SGM) en el <head> de build.
- * Reutiliza `gtag` + dataLayer del bloque Consent Mode; va después de restore y antes de gtm.js.
- * `send_page_view: false` evita el page_view automático del config; los envía spaPageView.ts.
+ * Usa ga4Gtag y ga4DataLayer para aislar los eventos de los triggers de GTM; va después de restore y antes de gtm.js.
+ * La cola propia necesita js. Desactivar la vista automática antes de iniciarla y también en config.
  */
 
 import { GA4_MEASUREMENT_ID as GA4_PRODUCTION_MEASUREMENT_ID } from './conversionConfig';
@@ -27,9 +27,11 @@ function escapeGa4Id(measurementId: string): string {
 export function buildGa4HeadSnippet(measurementId: string): string {
   const id = escapeGa4Id(measurementId);
   return `<!-- Google Analytics 4 (Dinamic Systems) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=${id}"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=${id}&l=ga4DataLayer"></script>
 <script id="ds-ga4-config">
-  gtag('config', '${id}', { send_page_view: false });
+  ga4Gtag('set', 'send_page_view', false);
+  ga4Gtag('js', new Date());
+  ga4Gtag('config', '${id}', { send_page_view: false });
 </script>
 <!-- End Google Analytics 4 -->`;
 }

@@ -624,7 +624,7 @@ async function main(): Promise<void> {
     if (!sampleHtml.includes(`'${gtmId}'`) && !sampleHtml.includes(`"${gtmId}"`)) {
       fail(`home: GTM container id ${gtmId} not found`);
     }
-    if (!sampleHtml.includes('gtag(\'consent\', \'default\'')) {
+    if (!sampleHtml.includes('dsConsent(\'consent\', \'default\'')) {
       fail('home: missing Consent Mode default before GTM');
     }
     const defaultBlock = sampleHtml.slice(
@@ -642,14 +642,22 @@ async function main(): Promise<void> {
     if ((sampleHtml.match(/id="ds-gtm-consent-default"/g) ?? []).length !== 1) {
       fail('home: Consent Mode default block must appear exactly once');
     }
-    if (!defaultBlock.includes("gtag('set', 'ads_data_redaction', true)")) {
+    if (!defaultBlock.includes("dsConsent('set', 'ads_data_redaction', true)")) {
       fail('home: Consent Mode default must set ads_data_redaction true');
     }
-    if (!defaultBlock.includes("gtag('set', 'url_passthrough', true)")) {
+    if (!defaultBlock.includes("dsConsent('set', 'url_passthrough', true)")) {
       fail('home: Consent Mode default must keep url_passthrough true');
     }
     if (!sampleHtml.includes('id="ds-gtm-consent-restore"')) {
       fail('home: missing consent restore script before GTM');
+    }
+    if (!defaultBlock.includes('function ga4Gtag(){ga4DataLayer.push(arguments);}') ||
+        !defaultBlock.includes('gtag(command, key, value)') || !defaultBlock.includes('ga4Gtag(command, key,') ||
+        !sampleHtml.includes("dsConsent('consent', 'update'") ||
+        (sampleHtml.match(/googletagmanager\.com\/gtag\/js\?/g) ?? []).length !== 1 ||
+        (sampleHtml.match(/ga4Gtag\('config'/g) ?? []).length !== 1 ||
+        sampleHtml.includes("gtag('config', 'G-F8CLYE6SGM'")) {
+      fail('home: expected isolated GA4 queue, mirrored consent and a single GA4 loader/config');
     }
     const gtmHeadIndex = sampleHtml.indexOf('id="ds-gtm-head"');
     const restoreIndex = sampleHtml.indexOf('id="ds-gtm-consent-restore"');
@@ -659,11 +667,14 @@ async function main(): Promise<void> {
     if (!sampleHtml.includes(ga4Id)) {
       fail(`home: missing GA4 measurement id ${ga4Id}`);
     }
-    if (!sampleHtml.includes('gtag/js?id=G-F8CLYE6SGM')) {
+    if (!sampleHtml.includes('gtag/js?id=G-F8CLYE6SGM&l=ga4DataLayer')) {
       fail('home: missing async gtag.js loader for GA4');
     }
-    if (!sampleHtml.includes("gtag('config', 'G-F8CLYE6SGM'")) {
-      fail('home: missing gtag config for GA4');
+    const disablePageView = sampleHtml.indexOf("ga4Gtag('set', 'send_page_view', false)");
+    const ga4Start = sampleHtml.indexOf("ga4Gtag('js', new Date())");
+    const ga4Config = sampleHtml.indexOf("ga4Gtag('config', 'G-F8CLYE6SGM', { send_page_view: false })");
+    if (!(ga4ConfigIndex < disablePageView && disablePageView < ga4Start && ga4Start < ga4Config && ga4Config < gtmHeadIndex)) {
+      fail('home: disable automatic page_view before initializing the isolated GA4 queue');
     }
     if (!(defaultIndex < restoreIndex && restoreIndex < ga4ConfigIndex && ga4ConfigIndex < gtmHeadIndex)) {
       fail('home: head scripts must run in order: default → restore → ga4 → gtm.js');
