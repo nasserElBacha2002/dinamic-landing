@@ -1,5 +1,5 @@
 import { shouldEmitCommercialMeasurementEvents } from '@/lib/analytics/consentPolicy';
-import { ADS_CONVERSIONS } from '@/lib/analytics/conversionConfig';
+import { ADS_CONVERSIONS, GA4_MEASUREMENT_ID } from '@/lib/analytics/conversionConfig';
 import { getRouteByPath } from '@/routes';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
 
@@ -98,8 +98,13 @@ export function emitGenerateLeadForConfirmedSubmission(payload: ConfirmedLeadPay
       parameters.localidad = locality;
     }
     persistDedupeId(payload.submissionId);
-    // GTM routes the form conversion from this event. A parallel gtag command would retrigger it.
+    // GTM gestiona Ads con el objeto. El comando va exclusivamente a GA4.
     pushDataLayer({ event: 'generate_lead', ...parameters });
+    try {
+      window.gtag?.('event', 'generate_lead', { send_to: GA4_MEASUREMENT_ID });
+    } catch {
+      // El fallo de GA4 no invalida el envío confirmado ni el evento de GTM.
+    }
     return true;
   } catch {
     return false;

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type {} from '../src/lib/analytics/consent';
 
 const MEASUREMENT_CONSENT = JSON.stringify({ v: 1, choice: 'measurement' });
 const ESSENTIAL_CONSENT = JSON.stringify({ v: 1, choice: 'essential' });
@@ -78,8 +79,13 @@ async function countDataLayerEvent(page: Page, eventName: string): Promise<numbe
   );
 }
 
-async function dlGenerateLeadCount(page: Page): Promise<number> {
-  return countDataLayerEvent(page, 'generate_lead');
+async function expectLeadEvents(page: Page, count: number) {
+  expect(await readGenerateLeadPayloads(page)).toHaveLength(count);
+  const commands = await page.evaluate(() => (window.dataLayer ?? []).flatMap((entry) => {
+    const command = entry as ArrayLike<unknown>;
+    return command?.[0] === 'event' && command[1] === 'generate_lead' ? [command[2]] : [];
+  }));
+  expect(commands).toEqual(Array.from({ length: count }, () => ({ send_to: 'G-F8CLYE6SGM' })));
 }
 
 const MEASUREMENT_COOKIE_NAMES = ['_ga', '_gid', '_gat', '_gcl_aw', '_gac_test', 'FPID', 'FPLC'] as const;
@@ -160,7 +166,7 @@ async function expectConsentState(page: Page, command: 'default' | 'update', gra
   expect(match, `falta consent ${command}`).toBeTruthy();
   const expected = granted ? 'granted' : 'denied';
   for (const key of ['ad_storage', 'analytics_storage', 'ad_user_data', 'ad_personalization']) {
-    expect(match?.state[key]).toBe(expected);
+    expect(match?.state[key]).toBe(command === 'default' && key === 'analytics_storage' ? 'granted' : expected);
   }
 }
 
@@ -228,7 +234,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await fillMinimalContact(page);
     await page.locator('#contacto button[type="submit"]').click();
     await expect(page.getByText('Solicitud enviada')).toBeVisible({ timeout: 8000 });
-    expect(await dlGenerateLeadCount(page)).toBe(1);
+    await expectLeadEvents(page, 1);
     expect(await countDataLayerEvent(page, 'contact_form_success')).toBe(1);
     const secrets = ['Prueba QA', 'Empresa Test', '+54 11 0000 0000', '(Formulario reducido: sin mensaje del usuario)'];
     await assertNoPiiInDataLayer(page, secrets);
@@ -250,7 +256,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await fillMinimalContact(page);
     await page.locator('#contacto button[type="submit"]').click();
     await expect(page.getByText('Solicitud enviada')).toBeVisible({ timeout: 8000 });
-    expect(await dlGenerateLeadCount(page)).toBe(1);
+    await expectLeadEvents(page, 1);
     expect(await countDataLayerEvent(page, 'contact_form_success')).toBe(1);
     const secrets = ['Prueba QA', 'Empresa Test', '+54 11 0000 0000', '(Formulario reducido: sin mensaje del usuario)'];
     await assertNoPiiInDataLayer(page, secrets);
@@ -280,7 +286,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await page.locator('#contacto button[type="submit"]').click();
     await expect(page.getByText('Solicitud enviada')).toBeVisible({ timeout: 8000 });
     expect(await page.evaluate(() => localStorage.getItem('ds_cookie_consent'))).toBeNull();
-    expect(await dlGenerateLeadCount(page)).toBe(1);
+    await expectLeadEvents(page, 1);
     await assertGenerateLeadHasNoPersonalData(page, [
       'Prueba QA',
       'Empresa Test',
@@ -302,7 +308,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await expect(page.getByText('No pudimos enviar la solicitud', { exact: true }).first()).toBeVisible({
       timeout: 8000,
     });
-    expect(await dlGenerateLeadCount(page)).toBe(0);
+    await expectLeadEvents(page, 0);
   });
 
   test('two API responses with same submissionId → one generate_lead', async ({ page }) => {
@@ -327,7 +333,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await btn.click();
     await expect(page.getByText('Solicitud enviada').first()).toBeVisible({ timeout: 8000 });
     expect(calls).toBe(2);
-    expect(await dlGenerateLeadCount(page)).toBe(1);
+    await expectLeadEvents(page, 1);
     expect(await readGenerateLeadPayloads(page)).toEqual([
       expect.objectContaining({ event: 'generate_lead', event_id: UUID_DEDUPE, transaction_id: UUID_DEDUPE }),
     ]);
@@ -354,7 +360,9 @@ test.describe('DIN-520 measurement isolation', () => {
     await page.goto('/');
     const banner = page.locator('aside.ds-cookie-consent');
     await expect(banner).toBeVisible({ timeout: 8000 });
+    await expect(banner).toContainText('Google Analytics usa cookies analíticas por defecto');
     await expect(banner).toContainText('señales sin cookies');
+    await expectConsentState(page, 'default', false);
     await page.getByRole('button', { name: 'Aceptar cookies de medición' }).click();
     await expect(banner).toHaveCount(0);
     const granted = await readLastConsentV2Update(page);
@@ -381,10 +389,71 @@ test.describe('DIN-520 measurement isolation', () => {
     await expectMeasurementCookiesKept(page);
   });
 
-  test('cookie banner hidden on reload with stored choice', async ({ page }) => {
+  for (const choice of ['essential', 'measurement'] as const) {
+    test(`restore ${choice} before GA4 config on reload`, async ({ page }) => {
+      await page.goto('/');
+      const name = choice === 'essential' ? 'Solo necesarias' : 'Aceptar cookies de medición';
+      await page.getByRole('button', { name }).click();
+      await page.reload();
+      await expect(page.locator('aside.ds-cookie-consent')).toHaveCount(0);
+      const state = await page.evaluate(() => {
+        const commands = (window.dataLayer ?? []) as ArrayLike<unknown>[];
+        const config = commands.findIndex((c) => c[0] === 'config' && c[1] === 'G-F8CLYE6SGM');
+        if (config < 0) return null;
+        return commands.slice(0, config).find((c) => c[0] === 'consent' && c[1] === 'update')?.[2];
+      });
+      const value = choice === 'measurement' ? 'granted' : 'denied';
+      expect(state).toMatchObject({
+        analytics_storage: value, ad_storage: value, ad_user_data: value, ad_personalization: value,
+      });
+    });
+  }
+
+  test('validation and network failure emit no lead', async ({ page }) => {
     await page.addInitScript(INIT_ESSENTIAL_IF_ABSENT);
-    await page.goto('/');
-    await expect(page.locator('aside.ds-cookie-consent')).toHaveCount(0);
+    let posts = 0;
+    await page.route('**/api/contact', (route) => {
+      posts++;
+      return route.abort();
+    });
+    await page.goto('/#contacto');
+    const submit = page.locator('#contacto button[type="submit"]');
+    await submit.click();
+    await fillMinimalContact(page);
+    expect(posts).toBe(0);
+    await expectLeadEvents(page, 0);
+    await submit.click();
+    await expect(page.getByText('No pudimos enviar la solicitud', { exact: true }).first()).toBeVisible();
+    expect(posts).toBe(1);
+    await expectLeadEvents(page, 0);
+  });
+
+  test('two distinct confirmations emit one pair each', async ({ page }) => {
+    await page.addInitScript(INIT_ESSENTIAL_IF_ABSENT);
+    const ids = [UUID_LEAD, UUID_DOUBLE];
+    await page.route('**/api/contact', (route) => route.fulfill({
+      json: { ok: true, leadRecorded: true, submissionId: ids.shift() },
+    }));
+    await page.goto('/#contacto');
+    for (const count of [1, 2]) {
+      await fillMinimalContact(page);
+      await page.locator('#contacto button[type="submit"]').click();
+      await expect.poll(async () => (await readGenerateLeadPayloads(page)).length).toBe(count);
+      await expectLeadEvents(page, count);
+    }
+  });
+
+  test('gtag failure preserves GTM and success UI', async ({ page }) => {
+    await page.addInitScript(INIT_ESSENTIAL_IF_ABSENT);
+    await page.route('**/api/contact', (route) => route.fulfill({
+      json: { ok: true, leadRecorded: true, submissionId: UUID_LEAD },
+    }));
+    await page.goto('/#contacto');
+    await fillMinimalContact(page);
+    await page.evaluate(() => { window.gtag = () => { throw new Error('blocked'); }; });
+    await page.locator('#contacto button[type="submit"]').click();
+    await expect(page.getByText('Solicitud enviada')).toBeVisible();
+    expect(await readGenerateLeadPayloads(page)).toHaveLength(1);
   });
 
   test('revocar a solo necesarias: consent denied, generate_lead igual, cookies intactas', async ({ page }) => {
@@ -406,7 +475,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await fillMinimalContact(page);
     await page.locator('#contacto button[type="submit"]').click();
     await expect(page.getByText('Solicitud enviada')).toBeVisible({ timeout: 8000 });
-    expect(await dlGenerateLeadCount(page)).toBe(1);
+    await expectLeadEvents(page, 1);
 
     await page.goto('/');
     await seedMeasurementCookies(page);
@@ -437,7 +506,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await fillMinimalContact(page);
     await page.locator('#contacto button[type="submit"]').click();
     await expect(page.getByText('Solicitud enviada')).toBeVisible({ timeout: 8000 });
-    expect(await countDataLayerEvent(page, 'generate_lead')).toBe(1);
+    await expectLeadEvents(page, 1);
     expect(await countDataLayerEvent(page, 'contact_form_success')).toBe(1);
     await assertGenerateLeadHasNoPersonalData(page, [
       'Prueba QA',
@@ -474,7 +543,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await fillMinimalContact(page);
     await page.locator('#contacto button[type="submit"]').click();
     await expect(page.getByText('Solicitud enviada')).toBeVisible({ timeout: 8000 });
-    expect(await dlGenerateLeadCount(page)).toBe(1);
+    await expectLeadEvents(page, 1);
 
     await page.goto('/');
     await page.getByRole('button', { name: 'Configuración de cookies' }).click();
@@ -485,10 +554,10 @@ test.describe('DIN-520 measurement isolation', () => {
     await fillMinimalContact(page);
     await page.locator('#contacto button[type="submit"]').click();
     await expect(page.getByText('Solicitud enviada')).toBeVisible({ timeout: 8000 });
-    expect(await countDataLayerEvent(page, 'generate_lead')).toBe(1);
+    await expectLeadEvents(page, 1);
   });
 
-  test('Consent Mode default denied antes de GTM', async ({ page }) => {
+  test('Consent Mode default con analítica y sin publicidad antes de GTM', async ({ page }) => {
     const html = await (await page.request.get('/')).text();
     const defaultIndex = html.indexOf('id="ds-gtm-consent-default"');
     const gtmIndex = html.indexOf('googletagmanager.com/gtm.js');
@@ -497,7 +566,8 @@ test.describe('DIN-520 measurement isolation', () => {
     expect(html.match(/id="ds-gtm-consent-default"/g) ?? []).toHaveLength(1);
     expect(html.match(/googletagmanager\.com\/gtm\.js/g) ?? []).toHaveLength(1);
     const defaultBlock = html.slice(defaultIndex, html.indexOf('id="ds-gtm-consent-restore"'));
-    for (const key of ['ad_storage', 'analytics_storage', 'ad_user_data', 'ad_personalization']) {
+    expect(defaultBlock).toContain("analytics_storage: 'granted'");
+    for (const key of ['ad_storage', 'ad_user_data', 'ad_personalization']) {
       expect(defaultBlock).toContain(`${key}: 'denied'`);
     }
     expect(defaultBlock).toContain("gtag('set', 'ads_data_redaction', true)");
@@ -523,7 +593,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await fillMinimalContact(page);
     await page.locator('#contacto button[type="submit"]').click();
     await expect(page.getByText('Solicitud enviada')).toBeVisible({ timeout: 8000 });
-    expect(await dlGenerateLeadCount(page)).toBe(0);
+    await expectLeadEvents(page, 0);
     expect(await countDataLayerEvent(page, 'contact_form_success')).toBe(0);
   });
 
@@ -544,7 +614,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await expect(page.getByText('No pudimos enviar la solicitud', { exact: true }).first()).toBeVisible({
       timeout: 8000,
     });
-    expect(await dlGenerateLeadCount(page)).toBe(0);
+    await expectLeadEvents(page, 0);
   });
 
   test('functional error HTTP 200 → commercial error', async ({ page }) => {
@@ -564,7 +634,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await expect(page.getByText('No pudimos enviar la solicitud', { exact: true }).first()).toBeVisible({
       timeout: 8000,
     });
-    expect(await dlGenerateLeadCount(page)).toBe(0);
+    await expectLeadEvents(page, 0);
   });
 
   test('legacy backend contract → success UI without generate_lead', async ({ page }) => {
@@ -582,7 +652,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await fillMinimalContact(page);
     await page.locator('#contacto button[type="submit"]').click();
     await expect(page.getByText('Solicitud enviada')).toBeVisible({ timeout: 8000 });
-    expect(await dlGenerateLeadCount(page)).toBe(0);
+    await expectLeadEvents(page, 0);
     expect(await countDataLayerEvent(page, 'contact_form_success')).toBe(1);
   });
 
@@ -631,6 +701,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await btn.click({ clickCount: 2 });
     await expect(page.getByText('Solicitud enviada')).toBeVisible({ timeout: 12000 });
     expect(posts).toBe(1);
+    await expectLeadEvents(page, 1);
   });
 
   test('SPA page views: exact count, no hash-only, sanitized query', async ({ page }) => {
@@ -726,7 +797,9 @@ test('DIN-667 pushes one inventory lead object for GTM and keeps click conversio
     const command = entry as ArrayLike<unknown>;
     return command?.[0] === 'event' ? [command[1], command[2]] : [];
   }));
-  expect(commands.filter(([name]) => name === 'generate_lead')).toEqual([]);
+  expect(commands.filter(([name]) => name === 'generate_lead')).toEqual([
+    ['generate_lead', { send_to: 'G-F8CLYE6SGM' }],
+  ]);
   expect(commands.filter(([name]) => name === 'conversion')).toEqual([]);
 
   const whatsapp = page.locator('#contacto a[href^="https://wa.me/"]');

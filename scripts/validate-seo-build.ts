@@ -631,7 +631,10 @@ async function main(): Promise<void> {
       sampleHtml.indexOf('id="ds-gtm-consent-default"'),
       sampleHtml.indexOf('id="ds-gtm-consent-restore"'),
     );
-    for (const key of ['ad_storage', 'analytics_storage', 'ad_user_data', 'ad_personalization'] as const) {
+    if (!defaultBlock.includes("analytics_storage: 'granted'")) {
+      fail('home: Consent Mode default must grant analytics_storage before GTM');
+    }
+    for (const key of ['ad_storage', 'ad_user_data', 'ad_personalization'] as const) {
       if (!defaultBlock.includes(`${key}: 'denied'`)) {
         fail(`home: Consent Mode default must deny ${key} before GTM`);
       }

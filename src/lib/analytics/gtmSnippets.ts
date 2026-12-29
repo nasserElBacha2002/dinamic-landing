@@ -1,8 +1,8 @@
 /**
  * Único bloque de Consent Mode v2 + GTM (inyección en el HTML de build).
- * El default va denied antes de gtm.js. No agregar otro default.
+ * El único default habilita analítica y deniega publicidad antes de GA4 y GTM.
  * Incluye ads_data_redaction y url_passthrough. El update lo hace la app
- * (applyCookieConsentChoice) y, si ya había aceptación, el script de restore.
+ * (applyCookieConsentChoice) y, si ya había una elección, el script de restore.
  */
 
 import { buildGa4HeadSnippet, resolveGa4MeasurementId } from './ga4Snippets';
@@ -36,7 +36,7 @@ export function buildGtmConsentDefaultSnippet(): string {
     ad_storage: 'denied',
     ad_user_data: 'denied',
     ad_personalization: 'denied',
-    analytics_storage: 'denied',
+    analytics_storage: 'granted',
     functionality_storage: 'denied',
     personalization_storage: 'denied',
     security_storage: 'granted',
@@ -57,16 +57,18 @@ export function buildGtmConsentRestoreSnippet(): string {
       var raw = localStorage.getItem(${JSON.stringify(key)});
       if (!raw) return;
       var data = JSON.parse(raw);
-      if (!data || data.v !== ${version} || data.choice !== 'measurement') return;
+      if (!data || data.v !== ${version} || (data.choice !== 'measurement' && data.choice !== 'essential')) return;
+      var accepted = data.choice === 'measurement';
+      var state = accepted ? 'granted' : 'denied';
       gtag('consent', 'update', {
-        ad_storage: 'granted',
-        ad_user_data: 'granted',
-        ad_personalization: 'granted',
-        analytics_storage: 'granted',
-        functionality_storage: 'granted',
-        personalization_storage: 'granted'
+        ad_storage: state,
+        ad_user_data: state,
+        ad_personalization: state,
+        analytics_storage: state,
+        functionality_storage: state,
+        personalization_storage: state
       });
-      gtag('set', 'ads_data_redaction', false);
+      gtag('set', 'ads_data_redaction', !accepted);
     } catch (e) { /* noop */ }
   })();
 </script>`;

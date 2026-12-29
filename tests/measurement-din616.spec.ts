@@ -189,7 +189,7 @@ test.describe('DIN-616 GA4 G-F8CLYE6SGM', () => {
     });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     const defaultOnly = [...(await readConsentCommands(page))].reverse().find((c) => c.command === 'default');
-    expect(defaultOnly?.state.analytics_storage).toBe('denied');
+    expect(defaultOnly?.state.analytics_storage).toBe('granted');
     expect(await countDataLayerGtagPageViews(page)).toBe(0);
     expect(hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view')).toHaveLength(0);
 

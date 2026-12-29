@@ -21,7 +21,7 @@
 | `VITE_ANALYTICS_PROVIDER` | `plausible` \| `none` / omitido |
 | `VITE_PLAUSIBLE_DOMAIN` | Dominio Plausible (obligatorio si provider=plausible) |
 
-**GTM de Systems:** el build de producción carga `GTM-N7NS8Z47` con Consent Mode v2 (default denied). La política `VITE_MEASUREMENT_CONSENT_POLICY=advanced` está aprobada por Nasser el 2/12/2026. **GA4** (`G-F8CLYE6SGM`) se carga en el mismo `<head>` (después de consent default/restore, antes de `gtm.js`) con `gtag/js` async y `gtag('config', …, { send_page_view: false })`. Los `page_view` a GA4 salen del mismo flujo que `spa_page_view` en `spaPageView.ts` (una deduplicación por ruta; no se usa medición mejorada por historial). `VITE_ANALYTICS_PROVIDER=gtag` (Plausible alternativo) sigue desacoplado.
+**GTM de Systems:** el build de producción carga `GTM-N7NS8Z47` con Consent Mode v2 (`analytics_storage: granted` y los tres `ad_*` en `denied` por defecto). La política `VITE_MEASUREMENT_CONSENT_POLICY=advanced` está aprobada por Nasser el 2/12/2026. **GA4** (`G-F8CLYE6SGM`) se carga en el mismo `<head>` (después de consent default/restore, antes de `gtm.js`) con `gtag/js` async y `gtag('config', …, { send_page_view: false })`. Los `page_view` a GA4 salen del mismo flujo que `spa_page_view` en `spaPageView.ts` (una deduplicación por ruta; no se usa medición mejorada por historial). `VITE_ANALYTICS_PROVIDER=gtag` (Plausible alternativo) sigue desacoplado.
 
 **DebugView (solo diagnóstico, no dejar en producción):** en consola del navegador, con cookies de medición aceptadas: `gtag('config', 'G-F8CLYE6SGM', { debug_mode: true });` y abrir **Admin → DebugView** en la propiedad GA4. Quitar con `debug_mode: false` o recargar sin ese override.
 
@@ -35,7 +35,7 @@ Eventos (sin PII ni texto libre del formulario):
 ### Privacidad / cookies
 
 - **Plausible**: sin cookies propias típicas; banner no obligatorio por defecto (confirmar con asesoría local).
-- **GTM / GA4 / Google Ads:** Consent Mode advanced en el build de producción. Sin aceptación no se guardan cookies de medición; Google puede recibir señales sin cookies. Al aceptar se usan cookies `_ga` y `_gcl_*`. El evento `generate_lead` no lleva datos personales.
+- **GTM / GA4 / Google Ads:** Consent Mode advanced en el build de producción. Google Analytics usa cookies analíticas por defecto. La publicidad solo se habilita si aceptás. «Solo necesarias» deniega ambas y se restaura antes de cargar las etiquetas. El evento `generate_lead` no lleva datos personales.
 - **Páginas legales públicas:** no publicadas hasta texto aprobado. Ver `deploy/CONTENT_EVIDENCE.md` / backlog legal. No usar placeholders `noindex` en producción.
 
 ## Monitoreo GEO manual

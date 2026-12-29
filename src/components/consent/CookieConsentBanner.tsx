@@ -5,7 +5,7 @@ import classes from './CookieConsentBanner.module.css';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
 
 /**
- * Banner de medición. Sin aceptación no se guardan cookies de medición.
+ * Banner de medición.
  * En advanced, Google puede recibir señales sin cookies; el texto lo dice.
  */
 export function CookieConsentBanner() {
@@ -43,9 +43,9 @@ export function CookieConsentBanner() {
       >
         <Text className={classes.copy} mb="xs" tabIndex={0}>
           Usamos Google Tag Manager, Google Analytics y Google Ads (Google LLC, Estados Unidos) para medir visitas y
-          solicitudes de contacto. Sin aceptación no guardamos cookies de medición; Google puede recibir señales sin
-          cookies (pings sin identificadores persistentes) para medición agregada. Si aceptás, se usan cookies _ga y
-          _gcl_*. El evento de contacto no envía datos personales. Las cookies estrictamente necesarias para la
+          solicitudes de contacto. Google Analytics usa cookies analíticas por defecto.
+          La publicidad solo se habilita si aceptás. Con «Solo necesarias» rechazás ambas, aunque Google puede
+          recibir señales sin cookies. El evento de contacto no envía datos personales. Las cookies necesarias para la
           seguridad del sitio pueden usarse sin consentimiento adicional. Podés cambiar o revocar tu decisión en
           cualquier momento desde «Configuración de cookies».
         </Text>

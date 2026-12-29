@@ -4,7 +4,7 @@ import { getAnalyticsProvider } from '@/lib/analytics/events';
 /**
  * Loads optional analytics after mount (SSR-safe).
  *
- * - GTM (`GTM-N7NS8Z47` en build prod): inyectado en `index.html` vía Vite (Consent Mode denied).
+ * - GTM (`GTM-N7NS8Z47` en build prod): inyectado en `index.html` vía Vite (Consent Mode con analítica habilitada y publicidad denegada).
  * - `plausible` + `VITE_PLAUSIBLE_DOMAIN` → Plausible
  * - `gtag` directo sigue bloqueado (ver deploy/MEASUREMENT_AND_INDEXING.md).
  */

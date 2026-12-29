@@ -38,7 +38,8 @@ export function CookiePreferencesPanel() {
             Sin aceptación
           </Text>
           <Text size="sm">
-            Si elegís «Solo necesarias», o si todavía no elegiste, no guardamos cookies de medición. Google puede
+            Google Analytics usa cookies analíticas por defecto. La publicidad solo se habilita si aceptás.
+            Si elegís «Solo necesarias», rechazás ambas. Google puede
             recibir señales sin cookies (pings sin identificadores persistentes) para una medición agregada.
           </Text>
           <Text size="sm" fw={700}>
