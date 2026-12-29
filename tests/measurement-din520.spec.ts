@@ -333,8 +333,8 @@ test.describe('DIN-520 measurement isolation', () => {
     await page.goto('/');
     const banner = page.locator('aside.ds-cookie-consent');
     await expect(banner).toBeVisible({ timeout: 8000 });
-    await expect(banner).toContainText('Google Analytics usa cookies analíticas por defecto');
-    await expect(banner).toContainText('La publicidad solo se habilita si aceptás');
+    await expect(banner).toContainText('Cookies analíticas por defecto');
+    await expect(banner).toContainText('publicidad solo si aceptás');
     await expectConsentState(page, 'default', false);
     await page.getByRole('button', { name: 'Aceptar cookies de medición' }).click();
     await expect(banner).toHaveCount(0);

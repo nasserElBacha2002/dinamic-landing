@@ -83,10 +83,18 @@ export function validateHeadBuffer(
       failures.push({ label, message: 'consent default must precede GTM loader' });
     }
     if (gtmDefault >= 0 && restore >= 0 && gtmHead >= 0) {
-      if (ga4Config >= 0 && !(gtmDefault < restore && restore < ga4Loader && ga4Loader < ga4Config && ga4Config < gtmHead)) {
+      if (
+        ga4Config >= 0
+        && !(
+          gtmDefault < restore
+          && restore < ga4Config
+          && ga4Config < gtmHead
+          && ga4Loader >= 0
+        )
+      ) {
         failures.push({
           label,
-          message: 'measurement head order must be default → restore → ga4 config → gtm.js',
+          message: 'measurement head order must be default → restore → ga4 config → gtm.js (loader may be deferred inside ds-gtm-head)',
         });
       } else if (ga4Config < 0 && !(gtmDefault < restore && restore < gtmHead)) {
         failures.push({ label, message: 'GTM consent order must be default → restore → gtm.js' });

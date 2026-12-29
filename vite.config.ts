@@ -39,6 +39,13 @@ export default defineConfig(({ mode }) => ({
   build: {
     // Needed so prerender can map /src/assets/* → hashed /assets/* for Hostinger.
     manifest: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('framer-motion')) return 'motion';
+        },
+      },
+    },
   },
   ssr: {
     // Bundle Mantine/Framer for SSR so CSS-in-JS and ESM resolve cleanly during prerender.

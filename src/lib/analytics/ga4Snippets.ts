@@ -24,16 +24,21 @@ function escapeGa4Id(measurementId: string): string {
   return measurementId;
 }
 
-export function buildGa4HeadSnippet(measurementId: string): string {
+export function buildGa4ConfigSnippet(measurementId: string): string {
   const id = escapeGa4Id(measurementId);
   return `<!-- Google Analytics 4 (Dinamic Systems) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=${id}&l=ga4DataLayer"></script>
 <script id="ds-ga4-config">
   ga4Gtag('set', 'send_page_view', false);
   ga4Gtag('js', new Date());
   ga4Gtag('config', '${id}', { send_page_view: false });
 </script>
 <!-- End Google Analytics 4 -->`;
+}
+
+export function buildGa4HeadSnippet(measurementId: string): string {
+  const id = escapeGa4Id(measurementId);
+  return `${buildGa4ConfigSnippet(measurementId)}
+<script async src="https://www.googletagmanager.com/gtag/js?id=${id}&l=ga4DataLayer"></script>`;
 }
 
 export { GA4_PRODUCTION_MEASUREMENT_ID };

@@ -1,5 +1,5 @@
 /**
- * Deterministic SSG prerender via Vite SSR (`renderToString`).
+ * Deterministic SSG prerender via Vite SSR (`renderToReadableStream` + `allReady`).
  * Generates one HTML file per entry in `publishedRoutes` plus `dist/404.html`.
  */
 import fs from 'node:fs/promises';
@@ -22,7 +22,7 @@ const root = path.resolve(__dirname, '..');
 const distDir = path.join(root, 'dist');
 
 type RenderModule = {
-  render: (url: string) => string;
+  render: (url: string) => string | Promise<string>;
 };
 
 type ViteManifestEntry = {
@@ -90,7 +90,7 @@ async function resolveOutFile(loc: string): Promise<string> {
 }
 
 async function writePage(mod: RenderModule, template: string, manifest: ViteManifest, urlPath: string, outFile: string, headHtml: string, expectH1Substring?: string) {
-  const appHtmlRaw = mod.render(urlPath);
+  const appHtmlRaw = await Promise.resolve(mod.render(urlPath));
   if (typeof appHtmlRaw !== 'string') {
     throw new Error(`prerender: render(${urlPath}) must return a string`);
   }
