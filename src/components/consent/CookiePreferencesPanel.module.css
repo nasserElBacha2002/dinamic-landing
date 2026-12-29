@@ -1,6 +1,26 @@
+.modalContent {
+  display: flex;
+  flex-direction: column;
+  max-height: min(92dvh, 44rem);
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.modalContent:global(.mantine-Modal-content) {
+  display: flex;
+  flex-direction: column;
+}
+
 .shell {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   max-height: min(85dvh, 36rem);
   min-height: 0;
 }
@@ -30,6 +50,10 @@
 }
 
 @media (max-width: 47.99em) {
+  .modalContent {
+    max-height: 92dvh;
+  }
+
   .shell {
     flex: 1 1 auto;
     height: 100%;

@@ -6,7 +6,7 @@
  */
 
 import { resolveGa4MeasurementId } from './ga4Snippets';
-import { buildDeferredMeasurementHeadBlock } from './deferredMeasurementSnippets';
+import { buildMeasurementTagsBlock } from './deferredMeasurementSnippets';
 import { COOKIE_CONSENT_STORAGE_KEY, COOKIE_CONSENT_VERSION } from './consent';
 
 const GTM_PRODUCTION_CONTAINER_ID = 'GTM-N7NS8Z47';
@@ -88,20 +88,7 @@ export function buildGtmHeadSnippet(
 ): string {
   const id = escapeGtmId(containerId);
   const ga4Id = resolveGa4MeasurementId(mode, env);
-  const tagsBlock = ga4Id
-    ? `${buildDeferredMeasurementHeadBlock(ga4Id, id)}\n`
-    : `<!-- Google Tag Manager -->
-<script id="ds-gtm-head">(function(w,d,s,l,i){
-  function loadTags(){
-    if(w.__dsMeasurementTagsLoaded)return;
-    w.__dsMeasurementTagsLoaded=true;
-    w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});
-    var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);
-  }
-  if(d.readyState==='complete')loadTags();
-  else w.addEventListener('load',loadTags,{once:true});
-})(window,document,'script','dataLayer','${id}');</script>
-<!-- End Google Tag Manager -->`;
+  const tagsBlock = `${buildMeasurementTagsBlock(id, ga4Id)}\n`;
   return `${buildGtmConsentDefaultSnippet()}
 ${buildGtmConsentRestoreSnippet()}
 ${tagsBlock}`;

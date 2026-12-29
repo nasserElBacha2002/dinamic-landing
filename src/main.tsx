@@ -3,6 +3,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { AppProviders } from '@/AppProviders';
 import App from '@/App';
+import { preloadHomeBelowFold } from '@/pages/HomePage';
 import '@mantine/core/styles.css';
 import './styles/globals.css';
 
@@ -21,8 +22,16 @@ const tree = (
   </StrictMode>
 );
 
-if (rootEl.hasChildNodes()) {
-  hydrateRoot(rootEl, tree);
-} else {
-  createRoot(rootEl).render(tree);
+async function mountApp(): Promise<void> {
+  const path = window.location.pathname.replace(/\/$/, '') || '/';
+  if (path === '/') {
+    await preloadHomeBelowFold();
+  }
+  if (rootEl!.hasChildNodes()) {
+    hydrateRoot(rootEl!, tree);
+  } else {
+    createRoot(rootEl!).render(tree);
+  }
 }
+
+void mountApp();

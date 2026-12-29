@@ -1,7 +1,7 @@
 /**
- * DIN-692: difiere la descarga de gtag/js y gtm.js hasta window.load.
+ * DIN-692: difiere la descarga de gtag/js y gtm.js hasta window.load o interacción temprana.
+ * gtm.start se encola al parsear el script (orden original de GTM), antes de la descarga.
  * Consent default/restore y ga4Gtag config permanecen síncronos en <head>.
- * Reversible: volver a buildGa4HeadSnippet + loader GTM inline en gtmSnippets.ts.
  */
 
 import { buildGa4ConfigSnippet } from './ga4Snippets';
@@ -20,30 +20,46 @@ function escapeGa4Id(measurementId: string): string {
   return measurementId;
 }
 
-/** Carga gtag/js y gtm.js tras load (mantiene id ds-gtm-head y URLs en HTML para tests). */
-export function buildDeferredMeasurementLoadSnippet(ga4MeasurementId: string, gtmContainerId: string): string {
-  const ga4 = escapeGa4Id(ga4MeasurementId);
+/**
+ * Carga gtag/js (opcional) y gtm.js tras load o interacción de consentimiento/contacto.
+ * Mantiene id ds-gtm-head y las URLs en HTML para tests.
+ */
+export function buildDeferredMeasurementLoadSnippet(
+  gtmContainerId: string,
+  ga4MeasurementId?: string,
+): string {
   const gtm = escapeGtmId(gtmContainerId);
-  return `<!-- Google Tag Manager (deferred until load) -->
-<script id="ds-gtm-head">(function(w,d,s,l,i,g){
+  const ga4 = ga4MeasurementId ? escapeGa4Id(ga4MeasurementId) : '';
+  const ga4Inject = ga4
+    ? `var ga=d.createElement(s);ga.async=true;ga.src='https://www.googletagmanager.com/gtag/js?id=${ga4}&l=ga4DataLayer';f.parentNode.insertBefore(ga,f);`
+    : '';
+
+  return `<!-- Google Tag Manager (deferred load) -->
+<script id="ds-gtm-head">(function(w,d,s,l,i){
+  w[l]=w[l]||[];
+  w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});
   function loadTags(){
     if(w.__dsMeasurementTagsLoaded)return;
     w.__dsMeasurementTagsLoaded=true;
-    var ga=d.createElement(s);ga.async=true;ga.src='https://www.googletagmanager.com/gtag/js?id=${ga4}&l=ga4DataLayer';
-    var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(ga,f);
-    w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+    var f=d.getElementsByTagName(s)[0];
+    ${ga4Inject}
     var j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);
   }
+  function armEarly(){
+    d.addEventListener('click',function(e){
+      var n=e.target;
+      if(!n||!n.closest)return;
+      if(n.closest('.ds-cookie-consent')||n.closest('#contacto')||n.closest('a[href=\"#contacto\"]')){loadTags();}
+    },true);
+  }
+  armEarly();
   if(d.readyState==='complete')loadTags();
   else w.addEventListener('load',loadTags,{once:true});
 })(window,document,'script','dataLayer','${gtm}');</script>
 <!-- End Google Tag Manager -->`;
 }
 
-export function buildDeferredMeasurementHeadBlock(
-  ga4MeasurementId: string,
-  gtmContainerId: string,
-): string {
-  return `${buildGa4ConfigSnippet(ga4MeasurementId)}
-${buildDeferredMeasurementLoadSnippet(ga4MeasurementId, gtmContainerId)}`;
+export function buildMeasurementTagsBlock(gtmContainerId: string, ga4MeasurementId?: string): string {
+  const ga4Block = ga4MeasurementId ? `${buildGa4ConfigSnippet(ga4MeasurementId)}\n` : '';
+  return `${ga4Block}${buildDeferredMeasurementLoadSnippet(gtmContainerId, ga4MeasurementId)}`;
 }

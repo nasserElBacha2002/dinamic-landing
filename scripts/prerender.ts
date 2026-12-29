@@ -1,5 +1,5 @@
 /**
- * Deterministic SSG prerender via Vite SSR (`renderToReadableStream` + `allReady`).
+ * Deterministic SSG prerender via Vite SSR (`renderToString` + preload de lazy home).
  * Generates one HTML file per entry in `publishedRoutes` plus `dist/404.html`.
  */
 import fs from 'node:fs/promises';
@@ -28,7 +28,13 @@ type RenderModule = {
 type ViteManifestEntry = {
   file: string;
   src?: string;
+  css?: string[];
+  imports?: string[];
 };
+
+const SSR_STREAMING_MARKERS =
+  /\$RC\(|\$RB\.|hidden id="S:|"\$~"|<!--\/\$-->|does not support Suspense|<template data-ds-/
+;
 
 type ViteManifest = Record<string, ViteManifestEntry>;
 
@@ -51,6 +57,34 @@ async function loadClientManifest(): Promise<ViteManifest> {
     }
   }
   throw new Error('prerender: Vite client manifest.json not found (enable build.manifest)');
+}
+
+function collectManifestStyles(manifest: ViteManifest, entryKey: string): string[] {
+  const hrefs: string[] = [];
+  const seenKeys = new Set<string>();
+  function walk(key: string): void {
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+    const entry = manifest[key];
+    if (!entry) return;
+    for (const cssFile of entry.css ?? []) {
+      const url = cssFile.startsWith('/') ? cssFile : `/${cssFile}`;
+      if (!hrefs.includes(url)) hrefs.push(url);
+    }
+    for (const imp of entry.imports ?? []) walk(imp);
+  }
+  walk(entryKey);
+  return hrefs;
+}
+
+function homeBelowFoldManifestKey(manifest: ViteManifest): string | undefined {
+  return Object.keys(manifest).find((key) => key.replace(/\\/g, '/').endsWith('homeBelowFold.tsx'));
+}
+
+function appendStylesheetLinks(headHtml: string, hrefs: string[]): string {
+  if (hrefs.length === 0) return headHtml;
+  const links = hrefs.map((href) => `<link rel="stylesheet" crossorigin href="${href}">`).join('\n');
+  return `${headHtml}\n${links}`;
 }
 
 function rewriteSrcAssetUrls(html: string, manifest: ViteManifest): string {
@@ -104,7 +138,18 @@ async function writePage(mod: RenderModule, template: string, manifest: ViteMani
   if (appHtml.includes('/src/assets/')) {
     throw new Error(`prerender: unresolved /src/assets/ URLs remain in ${urlPath}`);
   }
-  const page = applyPrerender(template, appHtml, headHtml);
+  if (SSR_STREAMING_MARKERS.test(appHtml)) {
+    throw new Error(`prerender: streaming relocation markers in ${urlPath} (expected static renderToString)`);
+  }
+  let pageHead = headHtml;
+  if (urlPath === '/') {
+    const belowFoldKey = homeBelowFoldManifestKey(manifest);
+    if (!belowFoldKey) {
+      throw new Error('prerender: home below-fold chunk missing from Vite manifest');
+    }
+    pageHead = appendStylesheetLinks(pageHead, collectManifestStyles(manifest, belowFoldKey));
+  }
+  const page = applyPrerender(template, appHtml, pageHead);
   await fs.mkdir(path.dirname(outFile), { recursive: true });
   await fs.writeFile(outFile, page, 'utf-8');
   console.log(`[prerender] wrote ${path.relative(root, outFile)}`);

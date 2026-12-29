@@ -1,4 +1,4 @@
-import { Box, Button, Drawer, Group, Modal, Stack, Text } from '@mantine/core';
+import { Box, Button, Group, Modal, Stack, Text } from '@mantine/core';
 import { useCookieConsent } from '@/components/consent/CookieConsentContext';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
 import classes from './CookiePreferencesPanel.module.css';
@@ -90,53 +90,22 @@ export function CookiePreferencesPanel() {
         ? 'Solo cookies necesarias'
         : 'Sin elección guardada';
 
-  const body = (
-    <CookiePreferencesBody
-      current={current}
-      onEssential={() => setChoice('essential')}
-      onMeasurement={() => setChoice('measurement')}
-    />
-  );
-
-  if (narrowViewport) {
-    return (
-      <Drawer
-        opened={preferencesOpen}
-        onClose={closePreferences}
-        position="bottom"
-        size="92%"
-        title="Configuración de cookies"
-        zIndex={1200}
-        styles={{
-          content: { height: '92dvh', maxHeight: '92dvh', display: 'flex', flexDirection: 'column' },
-          body: {
-            flex: 1,
-            minHeight: 0,
-            overflow: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
-          },
-        }}
-      >
-        {body}
-      </Drawer>
-    );
-  }
-
   return (
     <Modal
       opened={preferencesOpen}
       onClose={closePreferences}
       title="Configuración de cookies"
-      centered
+      centered={!narrowViewport}
+      fullScreen={narrowViewport}
       size="md"
       zIndex={1200}
-      styles={{
-        content: { maxHeight: 'min(92dvh, 44rem)' },
-        body: { display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' },
-      }}
+      classNames={{ content: classes.modalContent, body: classes.modalBody }}
     >
-      {body}
+      <CookiePreferencesBody
+        current={current}
+        onEssential={() => setChoice('essential')}
+        onMeasurement={() => setChoice('measurement')}
+      />
     </Modal>
   );
 }
