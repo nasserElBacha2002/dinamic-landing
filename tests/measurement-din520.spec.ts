@@ -703,9 +703,24 @@ test.describe('DIN-520 measurement isolation', () => {
     expect(String(first.page_path ?? '')).not.toContain('#');
     expect(String(first.page_location ?? '')).not.toMatch(/leak@example/i);
 
+    // Cambiar solo el hash conserva la consulta y el documento actual.
+    await page.evaluate(() => { window.location.hash = 'inicio'; });
+    await expect(page).toHaveURL(/#inicio$/);
+    expect(await eventCommands(page, 'ga4DataLayer', ['page_view'])).toEqual([
+      ['page_view', expect.objectContaining({ page_path: first.page_path, page_location: first.page_location })],
+    ]);
+    expect(await countDataLayerEvent(page, 'spa_page_view')).toBe(1);
+
+    // El enlace elimina la consulta y carga un documento nuevo con la atribución inicial.
     await page.locator('header a[href="/#contacto"]').first().click();
     await expect(page.locator('#contacto')).toBeInViewport();
     expect(await countDataLayerEvent(page, 'spa_page_view')).toBe(1);
+    const views = await eventCommands(page, 'ga4DataLayer', ['page_view']);
+    expect(views).toHaveLength(1);
+    const view = views[0][1] as { page_path: string; page_location: string };
+    const url = new URL(view.page_location);
+    expect(view.page_path).toBe(url.pathname + url.search);
+    expect([...url.searchParams].sort()).toEqual([['gclid', 'abc123'], ['utm_source', 'google']]);
 
     await page.locator('header').getByRole('button', { name: /Servicios/i }).click();
     await page.getByRole('menuitem').first().click();
@@ -730,20 +745,25 @@ test.describe('DIN-520 measurement isolation', () => {
     expect(await countDataLayerEvent(page, 'spa_page_view')).toBe(1);
   });
 
-  test('accepting cookies measures current page only (no retroactive views)', async ({ page }) => {
+  test('accepting cookies adds only the GTM view without repeating the GA4 view', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.removeItem('ds_cookie_consent');
     });
     await page.goto('/');
     expect(await countDataLayerEvent(page, 'spa_page_view')).toBe(0);
+    const initial = await eventCommands(page, 'ga4DataLayer', ['page_view']);
+    expect(initial).toEqual([['page_view', expect.objectContaining({ page_path: '/', send_to: 'G-F8CLYE6SGM' })]]);
 
     await page.getByRole('button', { name: 'Aceptar cookies de medición' }).click();
     expect(await countDataLayerEvent(page, 'spa_page_view')).toBe(1);
+    expect(await eventCommands(page, 'ga4DataLayer', ['page_view'])).toEqual(initial);
 
     await page.locator('header').getByRole('button', { name: /Servicios/i }).click();
     await page.getByRole('menuitem').first().click();
     await expect(page).toHaveURL(/\/servicios\//);
     await expect.poll(async () => countDataLayerEvent(page, 'spa_page_view')).toBe(2);
+    expect(await eventCommands(page, 'ga4DataLayer', ['page_view'])).toHaveLength(2);
+    expect(await eventCommands(page, 'dataLayer', ['page_view'])).toEqual([]);
   });
 });
 test('DIN-667 pushes one inventory lead object for GTM and keeps click conversions direct', async ({ page }) => {

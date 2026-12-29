@@ -13,13 +13,14 @@ import {
 export { resolveMeasurementPageTitle } from '@/content/blog/measurementRoutes';
 
 /** Last reported route (no hash): pathname + sanitized query. */
-let lastReportedPath = '';
+let lastGtmPath = '';
+let lastGa4Path = '';
 
 function routeKey(pathname: string, search: string): string {
   return buildMeasurementPagePath(pathname, search);
 }
 
-function pushEvent(pathname: string, search: string, title: string): void {
+function pushGtmView(pathname: string, search: string, title: string): void {
   const pagePath = routeKey(pathname, search);
   const pageLocation = buildMeasurementPageLocation(pathname, search);
   if (isGtmEnabled()) {
@@ -31,21 +32,32 @@ function pushEvent(pathname: string, search: string, title: string): void {
       page_location: pageLocation,
     });
   }
-  pushGa4PageView(pagePath, title, pageLocation);
 }
 
-/**
- * Page view SPA: ignores hash-only changes (`#contacto`).
- * Once per pathname + query (sanitized) combination while consent is granted.
- */
-export function pushSpaPageView(pathname: string, search: string, title: string): void {
+function withFirstTouch(pathname: string, search: string): string {
+  const attribution = captureAttribution(pathname, search);
+  const query = new URLSearchParams(sanitizeSearchForMeasurement(search));
+  for (const key of CAMPAIGN_KEYS) {
+    const value = attribution?.[key];
+    if (value && !query.has(key)) query.set(key, value);
+  }
+  return query.toString();
+}
+
+/** La clave es la ruta real sanitizada, sin hash ni parámetros de atribución recuperados. */
+export function pushSpaPageView(pathname: string, search: string, title: string, accepted: boolean): void {
   if (!shouldEmitCommercialMeasurementEvents()) return;
-  if (!isGtmEnabled() && !isGa4Enabled()) return;
   const key = routeKey(pathname, search);
-  if (key === lastReportedPath) return;
+  if (isGa4Enabled() && key !== lastGa4Path) {
+    // En advanced la primera vista puede preceder a la aceptación. No repetirla al cambiar de elección.
+    const query = lastGa4Path ? search : withFirstTouch(pathname, search);
+    pushGa4PageView(routeKey(pathname, query), title, buildMeasurementPageLocation(pathname, query));
+    lastGa4Path = key;
+  }
+  if (!accepted || !isGtmEnabled() || key === lastGtmPath) return;
   try {
-    pushEvent(pathname, search, title);
-    lastReportedPath = key;
+    pushGtmView(pathname, search, title);
+    lastGtmPath = key;
   } catch {
     // noop
   }
@@ -53,26 +65,21 @@ export function pushSpaPageView(pathname: string, search: string, title: string)
 
 /** After measurement is revoked: allow a new page view when consent is granted again (current route only). */
 export function onMeasurementConsentRevokedForPageViews(): void {
-  lastReportedPath = '';
+  lastGtmPath = '';
 }
 
 /** When measurement is granted: measure the current page once (no replay of past routes). */
 export function onMeasurementConsentGrantedForPageViews(pathname: string, search: string, title: string): void {
-  const attribution = captureAttribution(pathname, search);
-  const query = new URLSearchParams(sanitizeSearchForMeasurement(search));
-  for (const key of CAMPAIGN_KEYS) {
-    const value = attribution?.[key];
-    if (value && !query.has(key)) query.set(key, value);
-  }
-  lastReportedPath = routeKey(pathname, search);
+  lastGtmPath = routeKey(pathname, search);
   if (!shouldEmitCommercialMeasurementEvents()) return;
   try {
-    pushEvent(pathname, query.toString(), title || resolveBlogMeasurementPageTitle(pathname));
+    pushGtmView(pathname, withFirstTouch(pathname, search), title || resolveBlogMeasurementPageTitle(pathname));
   } catch {
     // Measurement remains best-effort.
   }
 }
 
 export function resetSpaPageViewDedupeForTests(): void {
-  lastReportedPath = '';
+  lastGa4Path = '';
+  lastGtmPath = '';
 }

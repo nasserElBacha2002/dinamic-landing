@@ -71,6 +71,14 @@ function ga4PageViewHits(hits: GaCollectHit[]): GaCollectHit[] {
   return hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view');
 }
 
+// GA4 puede agrupar la vista SPA en un POST posterior a la navegación.
+function waitForGa4View(page: Page) {
+  return page.waitForResponse((response) => {
+    if (new URL(response.url()).pathname !== '/g/collect') return false;
+    return ga4PageViewHits(parseGaCollectHits(response.url(), response.request().postData())).length > 0;
+  });
+}
+
 async function countDataLayerEvent(page: Page, eventName: string): Promise<number> {
   return page.evaluate(
     ({ name }) => {
@@ -195,7 +203,8 @@ test.describe('DIN-616 GA4 G-F8CLYE6SGM', () => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     const defaultOnly = [...(await readConsentCommands(page))].reverse().find((c) => c.command === 'default');
     expect(defaultOnly?.state.analytics_storage).toBe('granted');
-    expect(await countDataLayerGtagPageViews(page)).toBe(0);
+    await expect.poll(() => countDataLayerGtagPageViews(page)).toBe(1);
+    expect(await countDataLayerEvent(page, 'spa_page_view')).toBe(0);
     expect(hits.filter((h) => h.tid === GA4_MEASUREMENT_ID && h.en === 'page_view')).toHaveLength(0);
 
     await page.getByRole('button', { name: 'Aceptar cookies de medición' }).click();
@@ -210,10 +219,11 @@ test.describe('DIN-616 GA4 G-F8CLYE6SGM', () => {
 
     await page.getByRole('button', { name: 'Configuración de cookies' }).click();
     await page.getByRole('dialog', { name: 'Configuración de cookies' }).getByRole('button', { name: 'Solo necesarias' }).click();
-    const viewsBeforeEssential = await countDataLayerGtagPageViews(page);
+    expect(await countDataLayerGtagPageViews(page)).toBe(2);
     await page.locator('header').getByRole('link', { name: 'Inicio' }).click();
     await expect(page).toHaveURL(/\/$/);
-    expect(await countDataLayerGtagPageViews(page)).toBe(viewsBeforeEssential);
+    await expect.poll(() => countDataLayerGtagPageViews(page)).toBe(3);
+    expect(await countDataLayerEvent(page, 'spa_page_view')).toBe(2);
   });
 
   test('medición preaceptada: collect hacia GA4 con tid (sin tráfico real; fulfill 204)', async ({ page }) => {
@@ -223,20 +233,24 @@ test.describe('DIN-616 GA4 G-F8CLYE6SGM', () => {
       localStorage.setItem('ds_cookie_consent', consent);
     }, MEASUREMENT_CONSENT);
 
+    const initialView = waitForGa4View(page);
     await page.goto('/', { waitUntil: 'networkidle' });
-    await expect.poll(async () => (await getGtagPageViewParams(page)).length).toBeGreaterThanOrEqual(1);
+    await initialView;
+    expect(await getGtagPageViewParams(page)).toHaveLength(1);
+    expect(ga4PageViewHits(hits)).toHaveLength(1);
 
     await page.locator('header').getByRole('button', { name: /Servicios/i }).click();
+    const nextView = waitForGa4View(page);
     await page.getByRole('menuitem', { name: 'Inventarios físicos' }).click();
     await expect(page).toHaveURL(/\/servicios\/inventarios-fisicos\/?$/);
 
-    await expect.poll(async () => (await getGtagPageViewParams(page)).length).toBeGreaterThanOrEqual(2);
+    await expect.poll(async () => (await getGtagPageViewParams(page)).length).toBe(2);
     const gtagViews = await getGtagPageViewParams(page);
-    expect(gtagViews.length).toBeLessThanOrEqual(2);
+    expect(gtagViews).toHaveLength(2);
 
-    await expect.poll(() => ga4PageViewHits(hits).length).toBeGreaterThanOrEqual(1);
+    await nextView;
     const ga4PageViews = ga4PageViewHits(hits);
-    expect(ga4PageViews.length).toBeLessThanOrEqual(gtagViews.length);
+    expect(ga4PageViews).toHaveLength(gtagViews.length);
     for (const hit of ga4PageViews) {
       expect(hit.url).toMatch(/google-analytics\.com|analytics\.google\.com/);
       expect(hit.url).not.toMatch(/@/);
@@ -250,23 +264,50 @@ test.describe('DIN-616 GA4 G-F8CLYE6SGM', () => {
       localStorage.setItem('ds_cookie_consent', consent);
     }, MEASUREMENT_CONSENT);
 
+    const initialView = waitForGa4View(page);
     await page.goto('/blog/', { waitUntil: 'networkidle' });
-    await expect.poll(async () => (await getGtagPageViewParams(page)).length).toBeGreaterThanOrEqual(1);
-    await expect.poll(() => ga4PageViewHits(hits).length).toBeGreaterThanOrEqual(1);
+    await initialView;
+    expect(await getGtagPageViewParams(page)).toHaveLength(1);
+    expect(ga4PageViewHits(hits)).toHaveLength(1);
     const gtag = await getGtagPageViewParams(page);
     expect(String(gtag[0]?.page_path ?? '')).toMatch(/\/blog\/?/);
   });
 
-  test('solo necesarias: sin page_view adicional en dataLayer', async ({ page }) => {
-    await installDataLayerTap(page);
-    await page.addInitScript((consent) => {
-      localStorage.setItem('ds_cookie_consent', consent);
-    }, ESSENTIAL_CONSENT);
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    expect(await countDataLayerGtagPageViews(page)).toBe(0);
-    await page.locator('header').getByRole('button', { name: /Servicios/i }).click();
-    await page.getByRole('menuitem').first().click();
-    await expect(page).toHaveURL(/\/servicios\//);
-    expect(await countDataLayerGtagPageViews(page)).toBe(0);
-  });
+  for (const choice of [null, ESSENTIAL_CONSENT] as const) {
+    test(`DIN-755: una vista GA4 por carga y navegación SPA ${choice ? 'con rechazo guardado' : 'sin elección'}`, async ({ page }) => {
+      await installDataLayerTap(page);
+      const { hits } = await installGa4RequestCollector(page, { loadGtagJs: true });
+      if (choice) {
+        await page.addInitScript((consent) => localStorage.setItem('ds_cookie_consent', consent), choice);
+      }
+      const initialView = waitForGa4View(page);
+      await page.goto('/', { waitUntil: 'networkidle' });
+      await initialView;
+      expect(ga4PageViewHits(hits)).toHaveLength(1);
+      expect(await countDataLayerGtagPageViews(page)).toBe(1);
+
+      await page.locator('header').getByRole('button', { name: /Servicios/i }).click();
+      const nextView = waitForGa4View(page);
+      await page.getByRole('menuitem', { name: 'Inventarios físicos' }).click();
+      await expect(page).toHaveURL(/\/servicios\/inventarios-fisicos\/?$/);
+      await nextView;
+      expect(await countDataLayerGtagPageViews(page)).toBe(2);
+      const views = await getGtagPageViewParams(page);
+      expect(views.map((view) => [view.send_to, view.page_path])).toEqual([
+        [GA4_MEASUREMENT_ID, '/'],
+        [GA4_MEASUREMENT_ID, new URL(page.url()).pathname],
+      ]);
+      expect(await countDataLayerEvent(page, 'spa_page_view')).toBe(0);
+      if (!choice) {
+        await page.getByRole('button', { name: 'Aceptar cookies de medición' }).click();
+        await expect.poll(() => countDataLayerEvent(page, 'spa_page_view')).toBe(1);
+      }
+      expect(await countDataLayerGtagPageViews(page)).toBe(2);
+      expect(await page.evaluate(() => (window.dataLayer ?? []).some((entry) => {
+        const c = entry as ArrayLike<unknown> & { event?: string };
+        return c.event === 'page_view' || (c[0] === 'event' && c[1] === 'page_view');
+      }))).toBe(false);
+      expect(ga4PageViewHits(hits)).toHaveLength(2);
+    });
+  }
 });
