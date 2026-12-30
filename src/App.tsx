@@ -1,6 +1,5 @@
 import { createElement, type ComponentType } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { useDeferredHomeLocation } from '@/navigation/useDeferredHomeLocation';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import { InventoryFaqPage } from '@/pages/InventoryFaqPage';
 import { HomePage } from '@/pages/HomePage';
@@ -101,10 +100,8 @@ for (const route of publishedRoutes) {
  * Catch-all renders the shared 404 (also prerendered to dist/404.html).
  */
 export default function App() {
-  const location = useDeferredHomeLocation();
-
   return (
-    <Routes location={location}>
+    <Routes>
       <Route element={<SiteLayout />}>
         {publishedRoutes.map((route) => (
           <Route key={route.id} path={route.path} element={createElement(pageByRouteId[route.id])} />

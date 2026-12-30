@@ -1,5 +1,5 @@
 /**
- * Deterministic SSG prerender via Vite SSR (`renderToString` + preload de lazy home).
+ * Deterministic SSG prerender via Vite SSR (`renderToString`).
  * Generates one HTML file per entry in `publishedRoutes` plus `dist/404.html`.
  */
 import fs from 'node:fs/promises';
@@ -22,14 +22,12 @@ const root = path.resolve(__dirname, '..');
 const distDir = path.join(root, 'dist');
 
 type RenderModule = {
-  render: (url: string) => string | Promise<string>;
+  render: (url: string) => string;
 };
 
 type ViteManifestEntry = {
   file: string;
   src?: string;
-  css?: string[];
-  imports?: string[];
 };
 
 const SSR_STREAMING_MARKERS =
@@ -57,53 +55,6 @@ async function loadClientManifest(): Promise<ViteManifest> {
     }
   }
   throw new Error('prerender: Vite client manifest.json not found (enable build.manifest)');
-}
-
-function collectManifestStyles(manifest: ViteManifest, entryKey: string): string[] {
-  const hrefs: string[] = [];
-  const seenKeys = new Set<string>();
-  function walk(key: string): void {
-    if (seenKeys.has(key)) return;
-    seenKeys.add(key);
-    const entry = manifest[key];
-    if (!entry) return;
-    for (const cssFile of entry.css ?? []) {
-      const url = cssFile.startsWith('/') ? cssFile : `/${cssFile}`;
-      if (!hrefs.includes(url)) hrefs.push(url);
-    }
-    for (const imp of entry.imports ?? []) walk(imp);
-  }
-  walk(entryKey);
-  return hrefs;
-}
-
-function homeBelowFoldManifestKey(manifest: ViteManifest): string | undefined {
-  return Object.keys(manifest).find((key) => key.replace(/\\/g, '/').endsWith('homeBelowFold.tsx'));
-}
-
-function collectStylesheetHrefs(html: string): Set<string> {
-  const hrefs = new Set<string>();
-  const patterns = [
-    /<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+)["']/gi,
-    /<link[^>]+href=["']([^"']+)["'][^>]+rel=["']stylesheet["']/gi,
-  ];
-  for (const pattern of patterns) {
-    let match = pattern.exec(html);
-    while (match) {
-      hrefs.add(match[1]);
-      match = pattern.exec(html);
-    }
-  }
-  return hrefs;
-}
-
-function appendStylesheetLinks(template: string, headHtml: string, hrefs: string[]): string {
-  if (hrefs.length === 0) return headHtml;
-  const existing = collectStylesheetHrefs(`${template}\n${headHtml}`);
-  const unique = hrefs.filter((href) => !existing.has(href));
-  if (unique.length === 0) return headHtml;
-  const links = unique.map((href) => `<link rel="stylesheet" crossorigin href="${href}">`).join('\n');
-  return `${headHtml}\n${links}`;
 }
 
 function rewriteSrcAssetUrls(html: string, manifest: ViteManifest): string {
@@ -143,7 +94,7 @@ async function resolveOutFile(loc: string): Promise<string> {
 }
 
 async function writePage(mod: RenderModule, template: string, manifest: ViteManifest, urlPath: string, outFile: string, headHtml: string, expectH1Substring?: string) {
-  const appHtmlRaw = await Promise.resolve(mod.render(urlPath));
+  const appHtmlRaw = mod.render(urlPath);
   if (typeof appHtmlRaw !== 'string') {
     throw new Error(`prerender: render(${urlPath}) must return a string`);
   }
@@ -160,19 +111,7 @@ async function writePage(mod: RenderModule, template: string, manifest: ViteMani
   if (SSR_STREAMING_MARKERS.test(appHtml)) {
     throw new Error(`prerender: streaming relocation markers in ${urlPath} (expected static renderToString)`);
   }
-  let pageHead = headHtml;
-  if (urlPath === '/') {
-    const belowFoldKey = homeBelowFoldManifestKey(manifest);
-    if (!belowFoldKey) {
-      throw new Error('prerender: home below-fold chunk missing from Vite manifest (src/components/sections/homeBelowFold.tsx)');
-    }
-    const belowFoldStyles = collectManifestStyles(manifest, belowFoldKey);
-    if (belowFoldStyles.length === 0) {
-      throw new Error('prerender: home below-fold CSS missing from Vite manifest');
-    }
-    pageHead = appendStylesheetLinks(template, pageHead, belowFoldStyles);
-  }
-  const page = applyPrerender(template, appHtml, pageHead);
+  const page = applyPrerender(template, appHtml, headHtml);
   await fs.mkdir(path.dirname(outFile), { recursive: true });
   await fs.writeFile(outFile, page, 'utf-8');
   console.log(`[prerender] wrote ${path.relative(root, outFile)}`);

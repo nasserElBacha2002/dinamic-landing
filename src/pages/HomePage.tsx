@@ -1,19 +1,16 @@
-import type { ComponentType } from 'react';
-import { HeroSection } from '@/components/sections/HeroSection';
+import { AboutSection } from '@/components/sections/AboutSection';
 import { BeforeEvaluation } from '@/components/sections/BeforeEvaluation';
+import { ClientsSection } from '@/components/sections/ClientsSection';
 import { ContactSection } from '@/components/sections/ContactSection';
+import { CtaSection } from '@/components/sections/CtaSection';
+import { HeroSection } from '@/components/sections/HeroSection';
+import { IndustriesSection } from '@/components/sections/IndustriesSection';
+import { MethodologySection } from '@/components/sections/MethodologySection';
+import { ServicesMapSection } from '@/components/sections/ServicesMapSection';
+import { TechnologyComplementSection } from '@/components/sections/TechnologyComplementSection';
 import { getRouteById } from '@/routes';
 import { SeoHead } from '@/seo/SeoHead';
 import { toPageSeo } from '@/seo/pageSeo';
-import { getLoadedHomeBelowFold } from '@/pages/homeBelowFoldPreload';
-
-export { preloadHomeBelowFold } from '@/pages/homeBelowFoldPreload';
-
-function HomeBelowFoldBoundary() {
-  const Preloaded = getLoadedHomeBelowFold() as ComponentType | null;
-  if (!Preloaded) return null;
-  return <Preloaded />;
-}
 
 const homeRoute = getRouteById('home');
 if (!homeRoute) throw new Error('Home route missing from publishedRoutes');
@@ -24,7 +21,13 @@ export function HomePage() {
     <>
       <SeoHead seo={homePageSeo} />
       <HeroSection />
-      <HomeBelowFoldBoundary />
+      <AboutSection />
+      <ServicesMapSection />
+      <IndustriesSection />
+      <MethodologySection />
+      <ClientsSection />
+      <TechnologyComplementSection />
+      <CtaSection />
       <ContactSection homeContactActions beforeForm={<BeforeEvaluation />} />
     </>
   );

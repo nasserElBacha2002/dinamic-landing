@@ -18,12 +18,10 @@ import { IconListNumbers, IconMail, IconMapPin, IconPhone } from '@tabler/icons-
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type ReactNode, useId, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useMemo } from 'react';
 import { Controller, type SubmitErrorHandler, useForm } from 'react-hook-form';
 import { BrandButton } from '@/components/ui/BrandButton';
 import { MotionFadeIn } from '@/components/animations/MotionFadeIn';
 import { motionDuration } from '@/components/animations/variants';
-import { readContactFormDefaultsFromDom } from '@/lib/contactFormDomDefaults';
 import { contactFormSchema, type ContactFormInput, type ContactFormValues } from '@/lib/contactFormSchema';
 import {
   ContactSubmissionError,
@@ -80,10 +78,6 @@ export function ContactSection({
   const statusId = useId();
   const privacyNoteId = useId();
   const statusRef = useRef<HTMLParagraphElement>(null);
-  const initialFormValues = useMemo(
-    () => ({ ...emptyFormValues, ...readContactFormDefaultsFromDom() }),
-    [],
-  );
   const {
     register,
     handleSubmit,
@@ -93,7 +87,7 @@ export function ContactSection({
     setFocus,
   } = useForm<ContactFormInput, unknown, ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
-    defaultValues: initialFormValues,
+    defaultValues: emptyFormValues,
   });
 
   const markFormStarted = () => {
@@ -315,8 +309,6 @@ export function ContactSection({
             <MotionFadeIn direction="right" duration={motionDuration.section} delay={0.06}>
               <Paper
                 component="form"
-                method="post"
-                action="#contacto"
                 noValidate
                 onSubmit={handleSubmit(onSubmit, onInvalid)}
                 onFocusCapture={markFormStarted}

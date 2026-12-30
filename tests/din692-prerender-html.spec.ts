@@ -29,6 +29,22 @@ function stylesheetHrefs(html: string): string[] {
   return hrefs;
 }
 
+const BLOCK_SESSION_STORAGE = `
+  (() => {
+    const deny = () => {
+      throw new DOMException('sessionStorage blocked for test', 'SecurityError');
+    };
+    try {
+      Object.defineProperty(window, 'sessionStorage', {
+        configurable: true,
+        get: deny,
+      });
+    } catch {
+      // best-effort for environments that already sealed sessionStorage
+    }
+  })();
+`;
+
 async function waitForHomeHydrated(page: Page): Promise<void> {
   await page.waitForLoadState('load');
   await page.waitForFunction(() => {
@@ -117,10 +133,6 @@ async function assertHydrationAndCls(page: Page, viewport: { width: number; heig
   await page.goto('/');
   await waitForHomeHydrated(page);
 
-  const hrefs = stylesheetHrefs(await page.content());
-  const belowFoldCss = hrefs.filter((href) => /homeBelowFold|BelowFold/i.test(href));
-  expect(belowFoldCss.length).toBeGreaterThanOrEqual(1);
-
   await expect(page.locator('#contacto')).toBeVisible();
   await expect(page.locator('#servicios')).toBeVisible();
   await assertMethodologyCardShadow(page);
@@ -134,11 +146,7 @@ async function assertHydrationAndCls(page: Page, viewport: { width: number; heig
   expect(cls).toBeLessThan(0.02);
 }
 
-async function assertSpaHomeNavigationCls(
-  page: Page,
-  viewport: { width: number; height: number },
-  options?: { delayBelowFoldMs?: number },
-): Promise<void> {
+async function assertSpaHomeNavigationCls(page: Page, viewport: { width: number; height: number }): Promise<void> {
   await page.setViewportSize(viewport);
   const pageErrors: string[] = [];
   page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -146,13 +154,6 @@ async function assertSpaHomeNavigationCls(
   await startClsObserver(page);
   await page.addInitScript(INIT_ESSENTIAL_CONSENT);
   await page.route('https://www.googletagmanager.com/**', (route) => route.abort());
-
-  if (options?.delayBelowFoldMs) {
-    await page.route('**/assets/homeBelowFold-*.js', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, options.delayBelowFoldMs));
-      await route.continue();
-    });
-  }
 
   await page.goto('/servicios/', { waitUntil: 'domcontentloaded' });
   await waitForHomeHydrated(page);
@@ -204,7 +205,7 @@ test.describe('DIN-692 prerender estático (sin JS)', () => {
     await context.close();
   });
 
-  test('head: sin duplicar enlace a index-*.css al inyectar CSS del chunk', () => {
+  test('head: hojas de estilo sin duplicados', () => {
     const html = readHomeHtml();
     const hrefs = stylesheetHrefs(html);
     expect(hrefs.length).toBeGreaterThan(0);
@@ -212,8 +213,7 @@ test.describe('DIN-692 prerender estático (sin JS)', () => {
     expect(indexCss.length).toBeLessThanOrEqual(1);
     const unique = new Set(hrefs);
     expect(unique.size).toBe(hrefs.length);
-    const belowFoldCss = hrefs.filter((href) => href.includes('homeBelowFold') || href.includes('BelowFold'));
-    expect(belowFoldCss.length).toBe(1);
+    expect(hrefs.some((href) => /homeBelowFold/i.test(href))).toBe(false);
   });
 
   test('home: hidratación sin error y CLS bajo (móvil 390×844)', async ({ page }) => {
@@ -243,10 +243,6 @@ test.describe('DIN-692 prerender estático (sin JS)', () => {
     await assertSpaHomeNavigationCls(page, { width: 1440, height: 900 });
   });
 
-  test('SPA: chunk below-fold retrasado no desplaza #contacto en la home', async ({ page }) => {
-    await assertSpaHomeNavigationCls(page, { width: 390, height: 844 }, { delayBelowFoldMs: 1_200 });
-  });
-
   test('home: navegación SPA desde interior mantiene secciones sin error #418', async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -259,65 +255,23 @@ test.describe('DIN-692 prerender estático (sin JS)', () => {
     expect(hydrationNoise).toEqual([]);
   });
 
-  test('carga directa: chunk bloqueado conserva HTML, banner y bloquea GET del formulario', async ({ page }) => {
-    await page.addInitScript(() => {
-      sessionStorage.setItem('ds_home_below_fold_reload_v1', '1');
-    });
-    await page.route('**/assets/homeBelowFold-*.js', (route) => route.abort());
+  test('home: sessionStorage bloqueado hidrata y muestra banner de cookies', async ({ page }) => {
+    await page.addInitScript(BLOCK_SESSION_STORAGE);
     await page.route('https://www.googletagmanager.com/**', (route) => route.abort());
-
-    const consoleErrors: string[] = [];
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
-    });
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/', { waitUntil: 'load' });
+    await waitForHomeHydrated(page);
     await expect(page.locator('#metodologia')).toBeVisible();
     await expect(page.locator('#contacto')).toBeVisible();
-    expect(consoleErrors.some((line) => line.includes('preloadHomeBelowFold failed'))).toBe(true);
 
     const banner = page.locator('aside.ds-cookie-consent');
     await expect(banner).toBeVisible({ timeout: 15_000 });
     await banner.getByRole('button', { name: 'Solo necesarias' }).click();
     await expect(banner).toBeHidden();
 
-    await page.locator('#contacto input[autocomplete="name"]').fill('Pre-Nombre');
-    await page.locator('#contacto input[autocomplete="email"]').fill('leak-prehydrate@example.com');
-    await page.locator('#contacto form').evaluate((form) => {
-      (form as HTMLFormElement).requestSubmit();
-    });
-    await expect(page).not.toHaveURL(/leak-prehydrate@example/i);
-    await expect(page.locator('#contacto [aria-live="polite"]')).toContainText('No pudimos cargar el formulario');
-
-    const hasRootReact = await page.evaluate(() => {
-      const btn = document.querySelector('footer button');
-      if (!btn) return false;
-      return Object.keys(btn).some((key) => key.startsWith('__reactFiber'));
-    });
-    expect(hasRootReact).toBe(false);
-    await expect(page.locator('#ds-consent-recovery-root')).toBeAttached();
-  });
-
-  test('home: conserva valores del formulario escritos antes de hidratar', async ({ page }) => {
-    await page.route('https://www.googletagmanager.com/**', (route) => route.abort());
-    await page.goto('/', { waitUntil: 'commit' });
-    const nameInput = page.locator('#contacto input[autocomplete="name"]');
-    await expect(nameInput).toBeVisible();
-    await nameInput.fill('Nombre Pre-Hidratación');
-    await waitForHomeHydrated(page);
-    await expect(nameInput).toHaveValue('Nombre Pre-Hidratación');
-  });
-
-  test('SPA: si falla el chunk navega con carga completa a la home', async ({ page }) => {
-    await page.addInitScript(() => {
-      sessionStorage.setItem('ds_home_below_fold_reload_v1', '1');
-    });
-    await page.route('**/assets/homeBelowFold-*.js', (route) => route.abort());
-    await page.route('https://www.googletagmanager.com/**', (route) => route.abort());
-    await page.goto('/servicios/', { waitUntil: 'load' });
-    await waitForHomeHydrated(page);
-    await navigateToHomeFromInterior(page);
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator('#metodologia')).toBeVisible({ timeout: 20_000 });
+    const hydrationNoise = pageErrors.filter((text) => /418|423|hydrat/i.test(text));
+    expect(hydrationNoise).toEqual([]);
   });
 });
