@@ -7,6 +7,10 @@ function isHomePath(pathname: string): boolean {
   return normalized === '/';
 }
 
+function locationHref(location: Location): string {
+  return `${location.pathname}${location.search}${location.hash}`;
+}
+
 /**
  * Evita renderizar la home sin below-fold en navegación SPA (CLS en #contacto).
  * La URL puede avanzar a `/` mientras el outlet sigue mostrando la página anterior.
@@ -27,6 +31,7 @@ export function useDeferredHomeLocation(): Location {
       pendingNavigation.current = location;
       if (preloadInFlight.current) return;
       preloadInFlight.current = true;
+      const target = location;
       void preloadHomeBelowFold('spa-navigation')
         .then(() => {
           const pending = pendingNavigation.current;
@@ -37,6 +42,7 @@ export function useDeferredHomeLocation(): Location {
         })
         .catch(() => {
           pendingNavigation.current = null;
+          window.location.assign(locationHref(target));
         })
         .finally(() => {
           preloadInFlight.current = false;

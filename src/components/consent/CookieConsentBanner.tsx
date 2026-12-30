@@ -32,7 +32,12 @@ function scheduleBannerReveal(onReveal: () => void): () => void {
  * Banner de medición.
  * El panel de privacidad detalla las señales sin cookies y las opciones de medición.
  */
-export function CookieConsentBanner() {
+type CookieConsentBannerProps = {
+  /** Muestra el banner en cuanto hidrata (p. ej. recuperación sin App completa). */
+  immediateReveal?: boolean;
+};
+
+export function CookieConsentBanner({ immediateReveal = false }: CookieConsentBannerProps) {
   const { choice, setChoice, openPreferences } = useCookieConsent();
   const [hydrated, setHydrated] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -43,8 +48,12 @@ export function CookieConsentBanner() {
 
   useEffect(() => {
     if (!hydrated || choice !== null) return;
+    if (immediateReveal) {
+      setVisible(true);
+      return;
+    }
     return scheduleBannerReveal(() => setVisible(true));
-  }, [hydrated, choice]);
+  }, [hydrated, choice, immediateReveal]);
 
   if (!hydrated || !visible) return null;
   if (!isGtmEnabled()) return null;

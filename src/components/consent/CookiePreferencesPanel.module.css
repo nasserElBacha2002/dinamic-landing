@@ -87,3 +87,9 @@
     overflow: visible;
   }
 }
+
+@media (max-width: 22.5em) {
+  .actions :global(.mantine-Button-root) {
+    padding-block: calc(var(--mantine-spacing-xs) + 0.125rem);
+  }
+}

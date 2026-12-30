@@ -259,23 +259,65 @@ test.describe('DIN-692 prerender estático (sin JS)', () => {
     expect(hydrationNoise).toEqual([]);
   });
 
-  test('carga directa: si falla homeBelowFold.js se conserva el HTML prerenderizado', async ({ page }) => {
+  test('carga directa: chunk bloqueado conserva HTML, banner y bloquea GET del formulario', async ({ page }) => {
+    await page.addInitScript(() => {
+      sessionStorage.setItem('ds_home_below_fold_reload_v1', '1');
+    });
     await page.route('**/assets/homeBelowFold-*.js', (route) => route.abort());
+    await page.route('https://www.googletagmanager.com/**', (route) => route.abort());
+
     const consoleErrors: string[] = [];
     page.on('console', (msg) => {
       if (msg.type() === 'error') consoleErrors.push(msg.text());
     });
+
     await page.goto('/', { waitUntil: 'load' });
     await expect(page.locator('#metodologia')).toBeVisible();
     await expect(page.locator('#contacto')).toBeVisible();
-    const rootText = await page.locator('#root').innerText();
-    expect(rootText.length).toBeGreaterThan(200);
     expect(consoleErrors.some((line) => line.includes('preloadHomeBelowFold failed'))).toBe(true);
-    const hasFiber = await page.evaluate(() => {
+
+    const banner = page.locator('aside.ds-cookie-consent');
+    await expect(banner).toBeVisible({ timeout: 15_000 });
+    await banner.getByRole('button', { name: 'Solo necesarias' }).click();
+    await expect(banner).toBeHidden();
+
+    await page.locator('#contacto input[autocomplete="name"]').fill('Pre-Nombre');
+    await page.locator('#contacto input[autocomplete="email"]').fill('leak-prehydrate@example.com');
+    await page.locator('#contacto form').evaluate((form) => {
+      (form as HTMLFormElement).requestSubmit();
+    });
+    await expect(page).not.toHaveURL(/leak-prehydrate@example/i);
+    await expect(page.locator('#contacto [aria-live="polite"]')).toContainText('No pudimos cargar el formulario');
+
+    const hasRootReact = await page.evaluate(() => {
       const btn = document.querySelector('footer button');
       if (!btn) return false;
       return Object.keys(btn).some((key) => key.startsWith('__reactFiber'));
     });
-    expect(hasFiber).toBe(false);
+    expect(hasRootReact).toBe(false);
+    await expect(page.locator('#ds-consent-recovery-root')).toBeAttached();
+  });
+
+  test('home: conserva valores del formulario escritos antes de hidratar', async ({ page }) => {
+    await page.route('https://www.googletagmanager.com/**', (route) => route.abort());
+    await page.goto('/', { waitUntil: 'commit' });
+    const nameInput = page.locator('#contacto input[autocomplete="name"]');
+    await expect(nameInput).toBeVisible();
+    await nameInput.fill('Nombre Pre-Hidratación');
+    await waitForHomeHydrated(page);
+    await expect(nameInput).toHaveValue('Nombre Pre-Hidratación');
+  });
+
+  test('SPA: si falla el chunk navega con carga completa a la home', async ({ page }) => {
+    await page.addInitScript(() => {
+      sessionStorage.setItem('ds_home_below_fold_reload_v1', '1');
+    });
+    await page.route('**/assets/homeBelowFold-*.js', (route) => route.abort());
+    await page.route('https://www.googletagmanager.com/**', (route) => route.abort());
+    await page.goto('/servicios/', { waitUntil: 'load' });
+    await waitForHomeHydrated(page);
+    await navigateToHomeFromInterior(page);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator('#metodologia')).toBeVisible({ timeout: 20_000 });
   });
 });
