@@ -6,6 +6,21 @@ const VIEWPORTS: [number, number, string][] = [
   [1440, 900, '1440x900'],
 ];
 
+async function expectButtonContainsLabel(button: import('@playwright/test').Locator): Promise<void> {
+  const fits = await button.evaluate((node) => {
+    const label = node.querySelector('.mantine-Button-label') ?? node;
+    const buttonRect = node.getBoundingClientRect();
+    const labelRect = label.getBoundingClientRect();
+    return (
+      labelRect.left >= buttonRect.left - 0.5 &&
+      labelRect.right <= buttonRect.right + 0.5 &&
+      labelRect.top >= buttonRect.top - 0.5 &&
+      labelRect.bottom <= buttonRect.bottom + 0.5
+    );
+  });
+  expect(fits).toBe(true);
+}
+
 for (const [width, height, label] of VIEWPORTS) {
   test(`DIN-692: panel de cookies muestra acciones sin recorte en ${label}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -24,6 +39,7 @@ for (const [width, height, label] of VIEWPORTS) {
 
     for (const button of [essential, accept]) {
       await expect(button).toBeInViewport({ ratio: 1 });
+      await expectButtonContainsLabel(button);
     }
   });
 }

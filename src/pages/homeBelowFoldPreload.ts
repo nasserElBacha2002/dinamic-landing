@@ -7,7 +7,11 @@ export function getLoadedHomeBelowFold(): ComponentType | null {
   return loadedBelowFold;
 }
 
-export function preloadHomeBelowFold() {
+function reportPreloadFailure(error: unknown, context: string): void {
+  console.error(`[dinamic] preloadHomeBelowFold failed (${context})`, error);
+}
+
+export function preloadHomeBelowFold(context = 'unknown') {
   belowFoldPromise ??= import('@/components/sections/homeBelowFold')
     .then((m) => {
       loadedBelowFold = m.HomeBelowFold;
@@ -15,6 +19,7 @@ export function preloadHomeBelowFold() {
     })
     .catch((error: unknown) => {
       belowFoldPromise = null;
+      reportPreloadFailure(error, context);
       throw error;
     });
   return belowFoldPromise;
@@ -23,6 +28,8 @@ export function preloadHomeBelowFold() {
 if (typeof window !== 'undefined') {
   const path = window.location.pathname.replace(/\/$/, '') || '/';
   if (path === '/') {
-    void preloadHomeBelowFold();
+    void preloadHomeBelowFold('document').catch(() => {
+      // main.tsx decide si hidratar o conservar HTML estático.
+    });
   }
 }

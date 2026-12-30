@@ -163,9 +163,14 @@ async function writePage(mod: RenderModule, template: string, manifest: ViteMani
   let pageHead = headHtml;
   if (urlPath === '/') {
     const belowFoldKey = homeBelowFoldManifestKey(manifest);
-    if (belowFoldKey) {
-      pageHead = appendStylesheetLinks(template, pageHead, collectManifestStyles(manifest, belowFoldKey));
+    if (!belowFoldKey) {
+      throw new Error('prerender: home below-fold chunk missing from Vite manifest (src/components/sections/homeBelowFold.tsx)');
     }
+    const belowFoldStyles = collectManifestStyles(manifest, belowFoldKey);
+    if (belowFoldStyles.length === 0) {
+      throw new Error('prerender: home below-fold CSS missing from Vite manifest');
+    }
+    pageHead = appendStylesheetLinks(template, pageHead, belowFoldStyles);
   }
   const page = applyPrerender(template, appHtml, pageHead);
   await fs.mkdir(path.dirname(outFile), { recursive: true });

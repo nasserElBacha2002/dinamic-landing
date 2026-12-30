@@ -37,8 +37,6 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
-    // main.tsx uses top-level await so preload runs before hydration on direct / visits.
-    target: 'es2022',
     // Needed so prerender can map /src/assets/* → hashed /assets/* for Hostinger.
     manifest: true,
     rollupOptions: {

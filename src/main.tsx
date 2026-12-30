@@ -40,14 +40,25 @@ emitInitialSpaPageView();
 
 async function mountApp(): Promise<void> {
   const path = window.location.pathname.replace(/\/$/, '') || '/';
+  const hasPrerenderedMarkup = rootEl.hasChildNodes();
+
   if (path === '/') {
     try {
-      await preloadHomeBelowFold();
-    } catch (error) {
-      console.error('[dinamic] preloadHomeBelowFold failed; continuing hydration', error);
+      await preloadHomeBelowFold('direct-load');
+    } catch {
+      if (hasPrerenderedMarkup) {
+        return;
+      }
     }
   }
-  if (rootEl.hasChildNodes()) {
+
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => {
+      resolve();
+    });
+  });
+
+  if (hasPrerenderedMarkup) {
     hydrateRoot(rootEl, tree);
   } else {
     createRoot(rootEl).render(tree);

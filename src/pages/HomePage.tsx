@@ -1,24 +1,18 @@
-import { lazy, Suspense, useState } from 'react';
+import type { ComponentType } from 'react';
 import { HeroSection } from '@/components/sections/HeroSection';
 import { BeforeEvaluation } from '@/components/sections/BeforeEvaluation';
 import { ContactSection } from '@/components/sections/ContactSection';
 import { getRouteById } from '@/routes';
 import { SeoHead } from '@/seo/SeoHead';
 import { toPageSeo } from '@/seo/pageSeo';
-import { getLoadedHomeBelowFold, preloadHomeBelowFold } from '@/pages/homeBelowFoldPreload';
+import { getLoadedHomeBelowFold } from '@/pages/homeBelowFoldPreload';
 
 export { preloadHomeBelowFold } from '@/pages/homeBelowFoldPreload';
 
-const LazyBelowFold = lazy(() => preloadHomeBelowFold().then((m) => ({ default: m.HomeBelowFold })));
-
 function HomeBelowFoldBoundary() {
-  const [Preloaded] = useState(() => getLoadedHomeBelowFold());
-  if (Preloaded) return <Preloaded />;
-  return (
-    <Suspense fallback={null}>
-      <LazyBelowFold />
-    </Suspense>
-  );
+  const Preloaded = getLoadedHomeBelowFold() as ComponentType | null;
+  if (!Preloaded) return null;
+  return <Preloaded />;
 }
 
 const homeRoute = getRouteById('home');

@@ -8,7 +8,7 @@
   transition:
     border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.045);
+  box-shadow: var(--paper-shadow);
 }
 
 .card:hover {
@@ -53,7 +53,7 @@
 
   .card:hover,
   .card[data-highlight='true']:hover {
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.045);
+    box-shadow: var(--paper-shadow);
   }
 
   .badge {
