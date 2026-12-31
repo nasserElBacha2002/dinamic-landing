@@ -1,31 +1,23 @@
 import { Box, Button, Group, Modal, Stack, Text } from '@mantine/core';
 import { useCookieConsent } from '@/components/consent/CookieConsentContext';
 import { isGtmEnabled } from '@/lib/analytics/gtm';
+import classes from './CookiePreferencesPanel.module.css';
 
-export function CookiePreferencesPanel() {
-  const { choice, setChoice, preferencesOpen, closePreferences } = useCookieConsent();
-  if (!isGtmEnabled()) return null;
-
-  const current =
-    choice === 'measurement'
-      ? 'Medición y publicidad habilitadas'
-      : choice === 'essential'
-        ? 'Solo cookies necesarias'
-        : 'Sin elección guardada';
-
+function CookiePreferencesBody({
+  current,
+  onEssential,
+  onMeasurement,
+}: {
+  current: string;
+  onEssential: () => void;
+  onMeasurement: () => void;
+}) {
   return (
-    <Modal
-      opened={preferencesOpen}
-      onClose={closePreferences}
-      title="Configuración de cookies"
-      centered
-      size="md"
-      zIndex={1200}
-    >
-      <Stack gap="md">
-        <Text size="sm" c="dimmed">
-          Estado actual: <strong>{current}</strong>
-        </Text>
+    <Box className={classes.shell} data-ds-cookie-panel="">
+      <Text size="sm" c="dimmed" mb="sm">
+        Estado actual: <strong>{current}</strong>
+      </Text>
+      <Box className={classes.scrollRegion}>
         <Stack gap="sm">
           <Text size="sm" fw={700}>
             Quién mide y para qué
@@ -38,9 +30,9 @@ export function CookiePreferencesPanel() {
             Analítica por defecto y publicidad solo si aceptás
           </Text>
           <Text size="sm">
-            Google Analytics usa cookies analíticas por defecto. La publicidad solo se habilita si aceptás.
-            Si elegís «Solo necesarias», rechazás ambas. Google puede
-            recibir señales sin cookies (pings sin identificadores persistentes) para una medición agregada.
+            Google Analytics usa cookies analíticas por defecto. La publicidad solo se habilita si aceptás. Si elegís
+            «Solo necesarias», rechazás ambas. Google puede recibir señales sin cookies (pings sin identificadores
+            persistentes) para una medición agregada.
           </Text>
           <Text size="sm" fw={700}>
             Con aceptación
@@ -64,17 +56,49 @@ export function CookiePreferencesPanel() {
             medición» lo vuelve a permitir. No borramos por código las cookies _ga ni _gcl_* que ya estén en el
             navegador: Google deja de usarlas para medir. La revocación no borra datos ya enviados a terceros.
           </Text>
+          <Text component="p" fz="xs" c="dimmed" m={0}>
+            Última actualización: 2 de diciembre de 2026.
+          </Text>
         </Stack>
-        <Group justify="flex-end" gap="sm" wrap="wrap">
-          <Button variant="default" onClick={() => setChoice('essential')}>
+      </Box>
+      <Box className={classes.actionFooter}>
+        <Group justify="flex-end" gap="sm" wrap="wrap" className={classes.actions}>
+          <Button variant="default" onClick={onEssential}>
             Solo necesarias
           </Button>
-          <Button onClick={() => setChoice('measurement')}>Aceptar cookies de medición</Button>
+          <Button onClick={onMeasurement}>Aceptar cookies de medición</Button>
         </Group>
-      </Stack>
-      <Box component="p" fz="xs" c="dimmed" mt="md" m={0}>
-        Última actualización: 2 de diciembre de 2026.
       </Box>
+    </Box>
+  );
+}
+
+export function CookiePreferencesPanel() {
+  const { choice, setChoice, preferencesOpen, closePreferences } = useCookieConsent();
+  if (!isGtmEnabled()) return null;
+
+  const current =
+    choice === 'measurement'
+      ? 'Medición y publicidad habilitadas'
+      : choice === 'essential'
+        ? 'Solo cookies necesarias'
+        : 'Sin elección guardada';
+
+  return (
+    <Modal
+      opened={preferencesOpen}
+      onClose={closePreferences}
+      title="Configuración de cookies"
+      centered
+      size="md"
+      zIndex={1200}
+      classNames={{ content: classes.modalContent, body: classes.modalBody }}
+    >
+      <CookiePreferencesBody
+        current={current}
+        onEssential={() => setChoice('essential')}
+        onMeasurement={() => setChoice('measurement')}
+      />
     </Modal>
   );
 }

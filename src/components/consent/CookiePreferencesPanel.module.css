@@ -1,0 +1,95 @@
+.modalContent {
+  display: flex;
+  flex-direction: column;
+  max-height: min(92dvh, 44rem);
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.modalContent:global(.mantine-Modal-content) {
+  display: flex;
+  flex-direction: column;
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  max-height: min(85dvh, 36rem);
+  min-height: 0;
+}
+
+.scrollRegion {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.125rem;
+}
+
+.actionFooter {
+  flex: 0 0 auto;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  background: var(--mantine-color-body);
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+
+.actions {
+  width: 100%;
+}
+
+@media (max-width: 47.99em) {
+  .modalContent {
+    max-height: 92dvh;
+  }
+
+  .shell {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions :global(.mantine-Button-root) {
+    width: 100%;
+    height: auto;
+    min-height: var(--button-height-md);
+    overflow: visible;
+    padding-inline: var(--mantine-spacing-sm);
+  }
+
+  .actions :global(.mantine-Button-inner) {
+    white-space: normal;
+    height: auto;
+    overflow: visible;
+  }
+
+  .actions :global(.mantine-Button-label) {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 22.5em) {
+  .actions :global(.mantine-Button-root) {
+    padding-block: calc(var(--mantine-spacing-xs) + 0.125rem);
+  }
+}

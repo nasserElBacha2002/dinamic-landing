@@ -118,7 +118,25 @@ async function getSpaPageViewPayloads(page: Page): Promise<Record<string, unknow
   });
 }
 
+async function waitForContactFormReady(page: Page) {
+  await expect(page.locator('#contacto')).toBeVisible();
+  await page.waitForFunction(() => {
+    const btn = document.querySelector('#contacto button[type="submit"]') as HTMLButtonElement | null;
+    if (!btn) return false;
+    return Object.keys(btn).some((key) => key.startsWith('__reactFiber') || key.startsWith('__reactProps'));
+  });
+}
+
+async function expectContactCommercialError(page: Page) {
+  const status = page.locator('#contacto [aria-live="polite"]');
+  await expect(status).toContainText('No pudimos enviar la solicitud', { timeout: 8000 });
+  await expect(page.getByText('No pudimos enviar la solicitud', { exact: true }).first()).toBeVisible({
+    timeout: 8000,
+  });
+}
+
 async function fillMinimalContact(page: Page) {
+  await waitForContactFormReady(page);
   await page.locator('#contacto').getByLabel('Nombre').fill('Prueba QA');
   await page.locator('#contacto').getByLabel('Empresa').fill('Empresa Test');
   await page.locator('#contacto').getByLabel('Email').fill('qa-secret@example.com');
@@ -278,9 +296,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await page.goto('/#contacto');
     await fillMinimalContact(page);
     await page.locator('#contacto button[type="submit"]').click();
-    await expect(page.getByText('No pudimos enviar la solicitud', { exact: true }).first()).toBeVisible({
-      timeout: 8000,
-    });
+    await expectContactCommercialError(page);
     await expectLeadEvents(page, 0);
   });
 
@@ -333,8 +349,8 @@ test.describe('DIN-520 measurement isolation', () => {
     await page.goto('/');
     const banner = page.locator('aside.ds-cookie-consent');
     await expect(banner).toBeVisible({ timeout: 8000 });
-    await expect(banner).toContainText('Google Analytics usa cookies analíticas por defecto');
-    await expect(banner).toContainText('La publicidad solo se habilita si aceptás');
+    await expect(banner).toContainText('Cookies analíticas por defecto');
+    await expect(banner).toContainText('publicidad solo si aceptás');
     await expectConsentState(page, 'default', false);
     await page.getByRole('button', { name: 'Aceptar cookies de medición' }).click();
     await expect(banner).toHaveCount(0);
@@ -403,7 +419,7 @@ test.describe('DIN-520 measurement isolation', () => {
     expect(posts).toBe(0);
     await expectLeadEvents(page, 0);
     await submit.click();
-    await expect(page.getByText('No pudimos enviar la solicitud', { exact: true }).first()).toBeVisible();
+    await expectContactCommercialError(page);
     expect(posts).toBe(1);
     await expectLeadEvents(page, 0);
   });
@@ -591,9 +607,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await page.goto('/#contacto');
     await fillMinimalContact(page);
     await page.locator('#contacto button[type="submit"]').click();
-    await expect(page.getByText('No pudimos enviar la solicitud', { exact: true }).first()).toBeVisible({
-      timeout: 8000,
-    });
+    await expectContactCommercialError(page);
     await expectLeadEvents(page, 0);
   });
 
@@ -611,9 +625,7 @@ test.describe('DIN-520 measurement isolation', () => {
     await page.goto('/#contacto');
     await fillMinimalContact(page);
     await page.locator('#contacto button[type="submit"]').click();
-    await expect(page.getByText('No pudimos enviar la solicitud', { exact: true }).first()).toBeVisible({
-      timeout: 8000,
-    });
+    await expectContactCommercialError(page);
     await expectLeadEvents(page, 0);
   });
 

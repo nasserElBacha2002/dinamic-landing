@@ -3,15 +3,31 @@ import { StaticRouter } from 'react-router-dom';
 import { AppProviders } from '@/AppProviders';
 import App from '@/App';
 
+const STREAMING_MARKERS = /\$RC\(|\$RB\.|hidden id="S:|"\$~"|<!--\/\$-->|renderToString&quot; which does not support Suspense/;
+
+function assertStaticHtml(html: string, url: string): void {
+  if (STREAMING_MARKERS.test(html)) {
+    throw new Error(`SSR render(${url}): streaming relocation markers in HTML (use renderToString + preload)`);
+  }
+}
+
 /**
  * SSR entry used only by scripts/prerender.ts (not shipped to the browser).
  */
 export function render(url: string): string {
-  return renderToString(
-    <StaticRouter location={url}>
-      <AppProviders>
-        <App />
-      </AppProviders>
-    </StaticRouter>,
-  );
+  let html: string;
+  try {
+    html = renderToString(
+      <StaticRouter location={url}>
+        <AppProviders>
+          <App />
+        </AppProviders>
+      </StaticRouter>,
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`SSR render(${url}) failed: ${message}`, { cause: error });
+  }
+  assertStaticHtml(html, url);
+  return html;
 }

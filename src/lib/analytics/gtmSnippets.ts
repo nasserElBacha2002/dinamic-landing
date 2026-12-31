@@ -5,7 +5,8 @@
  * (applyCookieConsentChoice) y, si ya había una elección, el script de restore.
  */
 
-import { buildGa4HeadSnippet, resolveGa4MeasurementId } from './ga4Snippets';
+import { resolveGa4MeasurementId } from './ga4Snippets';
+import { buildMeasurementTagsBlock } from './deferredMeasurementSnippets';
 import { COOKIE_CONSENT_STORAGE_KEY, COOKIE_CONSENT_VERSION } from './consent';
 
 const GTM_PRODUCTION_CONTAINER_ID = 'GTM-N7NS8Z47';
@@ -87,16 +88,10 @@ export function buildGtmHeadSnippet(
 ): string {
   const id = escapeGtmId(containerId);
   const ga4Id = resolveGa4MeasurementId(mode, env);
-  const ga4Block = ga4Id ? `${buildGa4HeadSnippet(ga4Id)}\n` : '';
+  const tagsBlock = `${buildMeasurementTagsBlock(id, ga4Id)}\n`;
   return `${buildGtmConsentDefaultSnippet()}
 ${buildGtmConsentRestoreSnippet()}
-${ga4Block}<!-- Google Tag Manager -->
-<script id="ds-gtm-head">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','${id}');</script>
-<!-- End Google Tag Manager -->`;
+${tagsBlock}`;
 }
 
 export function buildGtmBodySnippet(containerId: string): string {

@@ -30,6 +30,10 @@ type ViteManifestEntry = {
   src?: string;
 };
 
+const SSR_STREAMING_MARKERS =
+  /\$RC\(|\$RB\.|hidden id="S:|"\$~"|<!--\/\$-->|does not support Suspense|<template data-ds-/
+;
+
 type ViteManifest = Record<string, ViteManifestEntry>;
 
 function assertRenderModule(mod: unknown): asserts mod is RenderModule {
@@ -103,6 +107,9 @@ async function writePage(mod: RenderModule, template: string, manifest: ViteMani
   }
   if (appHtml.includes('/src/assets/')) {
     throw new Error(`prerender: unresolved /src/assets/ URLs remain in ${urlPath}`);
+  }
+  if (SSR_STREAMING_MARKERS.test(appHtml)) {
+    throw new Error(`prerender: streaming relocation markers in ${urlPath} (expected static renderToString)`);
   }
   const page = applyPrerender(template, appHtml, headHtml);
   await fs.mkdir(path.dirname(outFile), { recursive: true });
